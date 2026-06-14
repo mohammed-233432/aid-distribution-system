@@ -20,12 +20,20 @@
             width: 100%;
             max-width: 20rem; /* 320px — بطاقة صغيرة */
         }
+        @keyframes loginIn {
+            from { opacity: 0; transform: translateY(14px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
         .login-card {
             background: #fff;
             border-radius: 1rem;
             box-shadow: 0 10px 40px rgba(5, 150, 105, 0.08), 0 1px 3px rgba(0,0,0,.06);
             border: 1px solid rgba(255,255,255,.9);
             padding: 1.5rem 1.35rem;
+            animation: loginIn 0.5s cubic-bezier(.16,.84,.44,1) both;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .login-card { animation: none; }
         }
         .login-logo {
             width: 2.5rem;
@@ -103,15 +111,16 @@
             font-size: 0.85rem;
             font-weight: 600;
             color: #fff;
-            background: #059669;
+            background: linear-gradient(135deg, #10b981, #047857);
             border: none;
             border-radius: 0.5rem;
             padding: 0.55rem;
             cursor: pointer;
             box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
-            transition: background .15s;
+            transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
         }
-        .btn-login:hover { background: #047857; }
+        .btn-login:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(5,150,105,.4); }
+        .btn-login:active { transform: translateY(0); }
         .login-foot {
             text-align: center;
             font-size: 0.65rem;

@@ -10,12 +10,12 @@
     @endif
 
     <div class="stats-grid">
-        <div class="stat-box"><p>المخازن</p><strong style="color:#059669;">{{ $stats['warehouses'] }}</strong></div>
-        <div class="stat-box"><p>العائلات</p><strong style="color:#2563eb;">{{ $stats['families'] }}</strong></div>
-        <div class="stat-box"><p>أصناف</p><strong style="color:#d97706;">{{ $stats['items'] }}</strong></div>
-        <div class="stat-box"><p>الوحدات</p><strong style="color:#7c3aed;">{{ number_format($stats['totalStock']) }}</strong></div>
-        <div class="stat-box"><p>التوزيعات</p><strong style="color:#e11d48;">{{ $stats['distributions'] }}</strong></div>
-        <div class="stat-box"><p>اليوم</p><strong style="color:#0d9488;">{{ $stats['distributionsToday'] }}</strong></div>
+        <div class="stat-box" style="--accent:#059669;"><p>المخازن</p><strong style="color:#059669;">{{ $stats['warehouses'] }}</strong></div>
+        <div class="stat-box" style="--accent:#2563eb;"><p>العائلات</p><strong style="color:#2563eb;">{{ $stats['families'] }}</strong></div>
+        <div class="stat-box" style="--accent:#d97706;"><p>أصناف</p><strong style="color:#d97706;">{{ $stats['items'] }}</strong></div>
+        <div class="stat-box" style="--accent:#7c3aed;"><p>الوحدات</p><strong style="color:#7c3aed;">{{ number_format($stats['totalStock']) }}</strong></div>
+        <div class="stat-box" style="--accent:#e11d48;"><p>التوزيعات</p><strong style="color:#e11d48;">{{ $stats['distributions'] }}</strong></div>
+        <div class="stat-box" style="--accent:#0d9488;"><p>اليوم</p><strong style="color:#0d9488;">{{ $stats['distributionsToday'] }}</strong></div>
     </div>
 
     <div class="dash-grid">
