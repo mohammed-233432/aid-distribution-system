@@ -24,6 +24,7 @@
                     <th>رمز QR</th>
                     <th>الاحتياجات</th>
                     <th>توزيعات</th>
+                    <th>حالة هذا الشهر</th>
                     <th>إجراءات</th>
                 </tr>
             </thead>
@@ -35,8 +36,19 @@
                         <td data-label="QR" style="font-family:monospace;font-size:0.75rem;color:#059669;">{{ $family->qr_code }}</td>
                         <td data-label="الاحتياجات">{{ $family->special_needs ?? '—' }}</td>
                         <td data-label="توزيعات">{{ $family->distributions_count }}</td>
+                        <td data-label="حالة هذا الشهر">
+                            @if ($family->distributions_this_month_count > 0)
+                                <span style="display:inline-block;padding:0.2rem 0.55rem;border-radius:9999px;background:#dcfce7;color:#166534;font-size:0.72rem;font-weight:600;">استلم هذا الشهر</span>
+                            @else
+                                <span style="display:inline-block;padding:0.2rem 0.55rem;border-radius:9999px;background:#fee2e2;color:#991b1b;font-size:0.72rem;font-weight:600;">لم يستلم</span>
+                            @endif
+                            @if ($family->distributions_max_distribution_date)
+                                <div style="font-size:0.7rem;color:#64748b;margin-top:0.2rem;">آخر استلام: {{ \Illuminate\Support\Carbon::parse($family->distributions_max_distribution_date)->format('Y-m-d') }}</div>
+                            @endif
+                        </td>
                         <td data-label="إجراءات" class="actions-cell">
                             <a href="{{ route('families.show', $family) }}" class="link-action link-view">عرض</a>
+                            <a href="{{ route('distributions.create', ['family_id' => $family->id]) }}" class="link-action" style="color:#047857;">تسجيل استلام</a>
                             <a href="{{ route('families.qr', $family) }}" class="link-action" style="color:#059669;" target="_blank">QR</a>
                             @if (auth()->user()->canManageFamilies())
                                 <a href="{{ route('families.edit', $family) }}" class="link-action link-edit">تعديل</a>
@@ -48,7 +60,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr class="empty-row"><td colspan="6">لا توجد عائلات مسجّلة.</td></tr>
+                    <tr class="empty-row"><td colspan="7">لا توجد عائلات مسجّلة.</td></tr>
                 @endforelse
             </tbody>
         </table>

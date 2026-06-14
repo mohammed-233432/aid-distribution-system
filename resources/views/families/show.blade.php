@@ -7,6 +7,16 @@
     <style>@media(min-width:1024px){.family-show-grid{grid-template-columns:minmax(240px,1fr) 2fr;}}</style>
         <div class="table-card" style="padding:1.25rem;">
             <h3 class="font-semibold text-lg mb-4">بيانات العائلة</h3>
+            <div class="mb-4">
+                @if ($receivedThisMonth)
+                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">استلم هذا الشهر</span>
+                @else
+                    <span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">لم يستلم هذا الشهر</span>
+                @endif
+                @if ($lastDistributionDate)
+                    <div class="text-xs text-slate-500 mt-1">آخر استلام: {{ $lastDistributionDate->format('Y-m-d') }}</div>
+                @endif
+            </div>
             <dl class="space-y-3 text-sm">
                 <div><dt class="text-slate-500">عدد الأفراد</dt><dd class="font-medium">{{ $family->members_count }}</dd></div>
                 <div><dt class="text-slate-500">العنوان</dt><dd>{{ $family->address ?? '—' }}</dd></div>

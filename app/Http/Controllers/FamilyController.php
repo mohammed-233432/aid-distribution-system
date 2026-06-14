@@ -11,7 +11,15 @@ class FamilyController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Family::withCount('distributions')->latest();
+        $now = now();
+
+        $query = Family::withCount('distributions')
+            ->withCount(['distributions as distributions_this_month_count' => function ($q) use ($now) {
+                $q->whereYear('distribution_date', $now->year)
+                    ->whereMonth('distribution_date', $now->month);
+            }])
+            ->withMax('distributions', 'distribution_date')
+            ->latest();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -52,7 +60,13 @@ class FamilyController extends Controller
     {
         $family->load(['distributions.item.warehouse', 'distributions.user']);
 
-        return view('families.show', compact('family'));
+        $now = now();
+        $receivedThisMonth = $family->distributions->contains(
+            fn ($distribution) => $distribution->distribution_date->isSameMonth($now)
+        );
+        $lastDistributionDate = $family->distributions->max('distribution_date');
+
+        return view('families.show', compact('family', 'receivedThisMonth', 'lastDistributionDate'));
     }
 
     public function qr(Family $family): View
