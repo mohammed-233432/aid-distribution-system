@@ -1,0 +1,26 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.roles { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+.roles .box { text-align:center; background:#fff; }
+.roles span { display:inline-grid; place-items:center; width:46px; height:46px; border-radius:14px; background:var(--mint); color:var(--green); font-weight:800; margin-bottom:8px; }
+.layer { display:grid; grid-template-columns: 220px minmax(0,1fr); gap:22px; align-items:center; border:1px solid var(--line); border-radius:22px; padding:18px 22px; background:#fbfefd; min-width:0; }
+.layer-title { font-weight:800; font-size:22px; color:var(--green); }
+.items { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; min-width:0; }
+.item { min-width:0; border-radius:14px; padding:13px 8px; background:var(--pale); border:1px solid #d9ece6; text-align:center; font-size:14px; font-weight:700; }
+.stack { display:grid; gap:10px; margin-top:20px; }
+.db .item { background:#fff8e8; border-color:#f0d69c; }
+</style></head><body><main class="canvas">
+<div class="eyebrow">الشكل (1): المعمارية المنطقية للنظام</div><h1>معمارية «منظومة عون»</h1><p class="subtitle">تطبيق ويب عربي مبني بأسلوب MVC، يفصل العرض وقواعد الأعمال والبيانات مع ضبط الوصول حسب الدور والصلاحية.</p>
+<section class="roles">
+  <div class="box"><span>م</span><strong>مدير النظام</strong><small>الإعدادات، المستخدمون، الاعتمادات، النسخ والتقارير</small></div>
+  <div class="box"><span>أ</span><strong>أمين المخزن</strong><small>المخزون والدفعات والجرد والنقل واستلام التبرعات</small></div>
+  <div class="box"><span>و</span><strong>الموزّع الميداني</strong><small>العائلات وتنفيذ التوزيع ومتابعة العمليات المصرّح بها</small></div>
+</section>
+<div class="arrow">↓</div>
+<section class="stack">
+  <div class="layer"><div class="layer-title">طبقة العرض</div><div class="items"><div class="item">Blade</div><div class="item">Tailwind CSS</div><div class="item">RTL + Responsive</div><div class="item">الوضع الليلي</div></div></div>
+  <div class="layer"><div class="layer-title">طبقة التطبيق</div><div class="items"><div class="item">Routes</div><div class="item">Middleware</div><div class="item">Controllers</div><div class="item">Validation</div></div></div>
+  <div class="layer"><div class="layer-title">قواعد الأعمال</div><div class="items"><div class="item">FEFO والدفعات</div><div class="item">سجل التدقيق</div><div class="item">التنبيهات</div><div class="item">PDF / Excel</div></div></div>
+  <div class="layer db"><div class="layer-title">البيانات والتشغيل</div><div class="items"><div class="item">Eloquent Models</div><div class="item">MySQL</div><div class="item">نسخ SQL احتياطية</div><div class="item">Laravel Scheduler</div></div></div>
+</section>
+<div class="footer-note">Laravel 13.11.2 · PHP 8.3 · MySQL · Vite · mPDF</div>
+</main></body></html>

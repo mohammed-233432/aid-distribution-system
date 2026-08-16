@@ -1,0 +1,56 @@
+:root {
+  --ink: #123c34;
+  --muted: #5b756f;
+  --green: #0b8f78;
+  --green-2: #20b99a;
+  --mint: #dff6ef;
+  --pale: #f4fbf8;
+  --line: #b7ddd2;
+  --gold: #d99b2b;
+  --red: #d85b52;
+  --blue: #4f7fc8;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 900px; overflow: hidden; background: #eef7f3; }
+body {
+  font-family: Arial, Tahoma, sans-serif;
+  color: var(--ink);
+  direction: ltr;
+  padding: 46px 58px;
+  background:
+    radial-gradient(circle at 10% 10%, rgba(32,185,154,.13), transparent 30%),
+    linear-gradient(145deg, #f8fcfa, #e7f4ef);
+}
+.canvas {
+  min-height: 808px;
+  border: 1px solid #cce5dd;
+  border-radius: 30px;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 22px 60px rgba(17,72,59,.12);
+  padding: 42px 48px;
+  position: relative;
+  overflow: hidden;
+  direction: rtl;
+}
+.canvas::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 8px;
+  background: linear-gradient(90deg, var(--green), var(--green-2));
+}
+.eyebrow { color: var(--green); font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+h1 { margin: 0; font-size: 38px; line-height: 1.25; }
+.subtitle { color: var(--muted); font-size: 18px; margin: 10px 0 28px; }
+.box {
+  border: 1px solid var(--line);
+  background: var(--pale);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: 0 8px 20px rgba(15,83,66,.06);
+}
+.box strong { display: block; font-size: 20px; margin-bottom: 6px; }
+.box small { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.badge { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 7px 12px; background: var(--mint); color: var(--green); font-weight: 700; font-size: 14px; }
+.arrow { color: var(--green); font-size: 30px; font-weight: 700; text-align: center; }
+.footer-note { position: absolute; left: 48px; bottom: 25px; color: #6f8580; font-size: 13px; direction: ltr; }

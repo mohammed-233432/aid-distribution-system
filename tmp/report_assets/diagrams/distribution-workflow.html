@@ -1,0 +1,31 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css"><style>
+.flow { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; align-items:stretch; margin-top:36px; direction:rtl; }
+.step { position:relative; border:1px solid var(--line); border-radius:22px; background:#fff; padding:24px 18px 20px; min-height:170px; text-align:center; }
+.step::after { content:"←"; position:absolute; left:-24px; top:65px; color:var(--green); font-size:28px; font-weight:800; z-index:2; }
+.step:last-child::after { display:none; }
+.num { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; margin:0 auto 14px; background:var(--mint); color:var(--green); font-weight:800; font-size:18px; }
+.step strong { font-size:19px; line-height:1.45; display:block; margin-bottom:8px; }
+.step p { color:var(--muted); font-size:14px; line-height:1.65; margin:0; }
+.checks { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:26px; }
+.check { border-radius:18px; padding:16px 18px; background:var(--pale); border:1px solid var(--line); }
+.check strong { color:var(--green); font-size:16px; }
+.check p { margin:6px 0 0; color:var(--muted); font-size:14px; }
+.result { margin-top:24px; border-radius:20px; padding:18px 24px; color:#fff; background:linear-gradient(90deg,#116b58,#0b9a7f); display:flex; justify-content:space-between; align-items:center; }
+.result strong { font-size:21px; }.result span{font-size:15px;opacity:.9}
+</style></head><body><main class="canvas">
+<div class="eyebrow">الشكل (2): سير عملية صرف المساعدة</div><h1>تدفق توزيع آمن وقابل للتدقيق</h1><p class="subtitle">تمر كل عملية بخمس نقاط تحقق داخل معاملة قاعدة بيانات واحدة لتقليل التكرار ومنع الرصيد السالب.</p>
+<section class="flow">
+  <article class="step"><div class="num">1</div><strong>تحديد العائلة</strong><p>بحث بالاسم أو رمز QR مع عرض سجل الاستفادة السابق.</p></article>
+  <article class="step"><div class="num">2</div><strong>فحص الأهلية</strong><p>التحقق من الحد الشهري وصحة التاريخ والصلاحيات.</p></article>
+  <article class="step"><div class="num">3</div><strong>اختيار الصنف</strong><p>حصر الأصناف المتاحة واستبعاد الدفعات المنتهية.</p></article>
+  <article class="step"><div class="num">4</div><strong>الصرف وفق FEFO</strong><p>قفل الرصيد واستهلاك الدفعة الأقرب انتهاء أولًا.</p></article>
+  <article class="step"><div class="num">5</div><strong>التوثيق والإيصال</strong><p>تسجيل الحركة والمستخدم والحملة وإتاحة سند PDF.</p></article>
+</section>
+<section class="checks">
+  <div class="check"><strong>سلامة التزامن</strong><p>DB::transaction مع lockForUpdate تمنع التصادم بين عمليتين متزامنتين.</p></div>
+  <div class="check"><strong>قابلية التراجع</strong><p>إلغاء التوزيع يعيد الكمية إلى الدفعات الأصلية ويسجل السبب.</p></div>
+  <div class="check"><strong>الشفافية</strong><p>StockMovement وAuditLog يربطان كل تغيير بالمستخدم والمرجع.</p></div>
+</section>
+<div class="result"><strong>النتيجة: توزيع موثّق ورصيد متسق</strong><span>رفض آمن عند تجاوز الحد أو عدم كفاية الرصيد أو انتهاء الدفعة</span></div>
+</main></body></html>
+
