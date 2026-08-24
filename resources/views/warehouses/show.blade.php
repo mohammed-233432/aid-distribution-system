@@ -4,10 +4,21 @@
 
 @section('content')
     <div class="page-toolbar">
-        <p>الموقع: {{ $warehouse->location ?? 'غير محدد' }}</p>
+        <p>
+            الموقع: {{ $warehouse->location ?? 'غير محدد' }}
+            @if($warehouse->sponsorOrganization)
+                <span class="status-badge sponsor-badge" title="مدعوم بالكبونات من هذه الجهة">🎟️ مدعوم من {{ $warehouse->sponsorOrganization->name_ar }}</span>
+            @endif
+        </p>
         <div class="form-actions">
+            <a href="{{ route('warehouses.index') }}" class="btn-secondary">العودة إلى المخازن</a>
             @if(auth()->user()->hasPermission('inventories.create'))<a href="{{ route('inventories.create', ['warehouse_id' => $warehouse->id]) }}" class="btn-primary">+ إضافة صنف</a>@endif
-            @if(auth()->user()->hasPermission('warehouses.update'))<a href="{{ route('warehouses.edit', $warehouse) }}" class="btn-secondary">تعديل</a>@endif
+            @if($warehouse->isArchived())
+                <span class="status-badge status-badge--muted">مخزن مؤرشف</span>
+                @if(auth()->user()->hasPermission('warehouses.delete'))<form action="{{ route('warehouses.restore', $warehouse->id) }}" method="POST" class="inline" data-confirm="إعادة تفعيل هذا المخزن؟">@csrf<button type="submit" class="btn-secondary">إعادة تفعيل</button></form>@endif
+            @elseif(auth()->user()->hasPermission('warehouses.update'))
+                <a href="{{ route('warehouses.edit', $warehouse) }}" class="btn-secondary">تعديل</a>
+            @endif
         </div>
     </div>
 

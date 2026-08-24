@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\Inventory;
+use App\Models\InventoryBatch;
 use App\Models\Organization;
 use App\Models\Warehouse;
 use App\Services\AuditTrail;
+use App\Support\ListReturn;
 use App\Services\InventoryBatchService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -70,7 +73,7 @@ class DonationController extends Controller
         return view('donations.index', [
             'donations' => $donations,
             'organizations' => Organization::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar']),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
             'campaigns' => Campaign::whereIn('status', ['planned', 'active'])->orderBy('name')->get(['id', 'name', 'code']),
             'types' => Donation::TYPES,
             'stats' => $stats,
@@ -115,7 +118,7 @@ class DonationController extends Controller
 
     public function show(Donation $donation): View
     {
-        $donation->load(['organization', 'campaign', 'warehouse', 'items.inventory', 'items.inventoryBatch', 'createdBy', 'receivedBy']);
+        $donation->load(['organization', 'campaign', 'warehouse', 'items.inventory', 'items.inventoryBatch', 'createdBy', 'receivedBy', 'canceller']);
 
         return view('donations.show', compact('donation'));
     }
@@ -205,35 +208,129 @@ class DonationController extends Controller
                 'items_count' => $donation->items->count(),
                 'total_quantity' => $donation->items->sum('quantity'),
             ]);
+
+            $this->linkWarehouseSponsor($donation);
         });
 
         return redirect()->route('donations.show', $donation)
             ->with('success', 'تم اعتماد الاستلام وإضافة الكميات إلى المخزون.');
     }
 
-    public function destroy(Donation $donation): RedirectResponse
+    public function destroy(Request $request, Donation $donation): RedirectResponse
     {
-        abort_unless($donation->isDraft(), 403, 'لا يمكن أرشفة تبرع تم اعتماده.');
-        $donation->delete();
-        AuditTrail::log('donation.archived', $donation, ['donation_number' => $donation->donation_number]);
+        abort_unless($donation->isDraft(), 403, 'لا يمكن حذف تبرع تم اعتماده؛ استخدم الإلغاء مع تسجيل السبب.');
+        $number = $donation->donation_number;
+        $donation->forceDelete();
+        AuditTrail::log('donation.deleted', null, ['donation_number' => $number]);
 
-        return redirect()->route('donations.index')->with('success', 'تمت أرشفة مسودة التبرع.');
+        return redirect()->to(ListReturn::url($request, 'donations.index'))->with('success', 'تم حذف مسودة التبرع نهائيًا.');
     }
 
-    public function restore(int $donation): RedirectResponse
+    public function cancel(Request $request, Donation $donation): RedirectResponse
+    {
+        $validated = $request->validate([
+            'cancellation_reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($request, $donation, $validated) {
+                $donation = Donation::query()->lockForUpdate()->with('items')->findOrFail($donation->id);
+                if (! $donation->isReceived()) {
+                    throw ValidationException::withMessages(['donation' => 'يمكن إلغاء التبرع المستلم فقط.']);
+                }
+
+                $reversals = [];
+                foreach ($donation->items as $item) {
+                    $inventory = Inventory::withTrashed()->lockForUpdate()->find($item->inventory_id);
+                    $batch = InventoryBatch::query()->lockForUpdate()->find($item->inventory_batch_id);
+                    if (! $inventory || ! $batch || $batch->inventory_id !== $inventory->id
+                        || $batch->quantity_remaining < $item->quantity || $inventory->quantity < $item->quantity) {
+                        throw ValidationException::withMessages([
+                            'donation' => "لا يمكن إلغاء التبرع لأن جزءًا من دفعة {$item->item_name} استُخدم أو نُقل. عالج الحركات اللاحقة أولًا.",
+                        ]);
+                    }
+                    $reversals[] = [$item, $inventory, $batch];
+                }
+
+                foreach ($reversals as [$item, $inventory, $batch]) {
+                    $batch->decrement('quantity_remaining', $item->quantity);
+                    if ($batch->fresh()->quantity_remaining === 0) {
+                        $batch->update(['status' => 'depleted']);
+                    }
+                    $inventory->decrement('quantity', $item->quantity);
+                    $nextExpiry = InventoryBatch::query()->where('inventory_id', $inventory->id)
+                        ->available()->whereNotNull('expiry_date')->min('expiry_date');
+                    $inventory->forceFill(['expiry_date' => $nextExpiry])->saveQuietly();
+                    $inventory->refresh();
+                    AuditTrail::stock($inventory, 'donation_cancelled', -$item->quantity, $donation, 'إلغاء تبرع مستلم وإزالة رصيده');
+                }
+
+                $donation->update([
+                    'status' => 'cancelled',
+                    'cancelled_by' => $request->user()->id,
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => $validated['cancellation_reason'],
+                ]);
+                AuditTrail::log('donation.cancelled', $donation, [
+                    'donation_number' => $donation->donation_number,
+                    'reason' => $validated['cancellation_reason'],
+                ]);
+            });
+        } catch (\RuntimeException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
+
+        Cache::forget('dashboard.stats');
+        Cache::forget('alert-center.navigation-summary');
+
+        return redirect()->route('donations.show', $donation)
+            ->with('success', 'تم إلغاء التبرع وحفظ السبب وعكس رصيده المتاح بأمان.');
+    }
+
+    public function restore(Request $request, int $donation): RedirectResponse
     {
         $donation = Donation::withTrashed()->findOrFail($donation);
         $donation->restore();
         AuditTrail::log('donation.restored', $donation, ['donation_number' => $donation->donation_number]);
 
-        return redirect()->route('donations.show', $donation)->with('success', 'تمت استعادة التبرع.');
+        return redirect()->to(ListReturn::url($request, 'donations.index', ['status' => 'archived']))
+            ->with('success', 'تمت استعادة التبرع وأصبح ظاهرًا ضمن السجلات الحالية.')
+            ->with('success_actions', [
+                ['label' => 'عرض التبرع', 'url' => route('donations.show', $donation)],
+                ['label' => 'الانتقال إلى الحالية', 'url' => route('donations.index')],
+            ]);
+    }
+
+    /**
+     * When a voucher/coupon-support organization's donation is received for a
+     * warehouse, tag that warehouse as sponsored by the organization so it shows
+     * up on the warehouse screen. Runs automatically — no manual field to set.
+     */
+    private function linkWarehouseSponsor(Donation $donation): void
+    {
+        if (! $donation->warehouse_id || ! $donation->organization?->supportsVouchers()) {
+            return;
+        }
+
+        $warehouse = Warehouse::active()->lockForUpdate()->find($donation->warehouse_id);
+        if (! $warehouse || $warehouse->sponsor_organization_id === $donation->organization_id) {
+            return;
+        }
+
+        $before = $warehouse->sponsor_organization_id;
+        $warehouse->update(['sponsor_organization_id' => $donation->organization_id]);
+        AuditTrail::log('warehouse.sponsor_linked', $warehouse, [
+            'before_sponsor_organization_id' => $before,
+            'sponsor_organization_id' => $donation->organization_id,
+            'via_donation' => $donation->donation_number,
+        ]);
     }
 
     private function formData(?int $selectedOrganizationId = null, ?int $selectedCampaignId = null): array
     {
         return [
-            'organizations' => Organization::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'organizations' => Organization::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en', 'support_type']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
             'inventories' => Inventory::with('warehouse')->orderBy('item_name')->get(),
             'campaigns' => Campaign::whereIn('status', ['planned', 'active'])->orderBy('name')->get(['id', 'name', 'code']),
             'types' => Donation::TYPES,
@@ -248,7 +345,7 @@ class DonationController extends Controller
         $validated = $request->validate([
             'organization_id' => ['required', Rule::exists('organizations', 'id')->whereNull('deleted_at')],
             'campaign_id' => ['nullable', Rule::exists('campaigns', 'id')->whereNull('deleted_at')->whereIn('status', ['planned', 'active'])],
-            'warehouse_id' => ['nullable', 'required_if:donation_type,in_kind', 'exists:warehouses,id'],
+            'warehouse_id' => ['nullable', 'required_if:donation_type,in_kind', Rule::exists('warehouses', 'id')->whereNull('archived_at')],
             'donation_number' => ['nullable', 'string', 'max:100', Rule::unique('donations', 'donation_number')->ignore($donation)],
             'donation_type' => ['required', Rule::in(array_keys(Donation::TYPES))],
             'donation_date' => ['required', 'date'],
@@ -285,7 +382,13 @@ class DonationController extends Controller
             'donation_date', 'estimated_value', 'currency', 'notes',
         ]);
 
-        if ($validated['donation_type'] !== 'in_kind') {
+        // A warehouse link only makes sense for donations that touch stock (in_kind),
+        // or for a voucher/coupon-support organization earmarking a warehouse — cash
+        // support from a plain financial organization has nothing to attach it to.
+        $organization = Organization::find($validated['organization_id']);
+        $keepsWarehouse = $validated['donation_type'] === 'in_kind' || $organization?->supportsVouchers();
+
+        if (! $keepsWarehouse) {
             $data['warehouse_id'] = null;
         }
 

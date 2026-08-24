@@ -20,6 +20,14 @@
     </select>
 </div>
 <div>
+    <label for="support_type">أسلوب الدعم *</label>
+    <select id="support_type" name="support_type" required>
+        @foreach ($supportTypes as $value => $label)
+            <option value="{{ $value }}" @selected(old('support_type', $editing ? $organization->support_type : 'financial') === $value)>{{ $label }}</option>
+        @endforeach
+    </select>
+</div>
+<div>
     <label for="registration_number">رقم التسجيل أو المرجع</label>
     <input id="registration_number" type="text" name="registration_number" value="{{ old('registration_number', $editing ? $organization->registration_number : '') }}" dir="ltr">
 </div>

@@ -6,6 +6,7 @@
 .phpactor.json
 .phpunit.result.cache
 /.codex
+/.claude/
 /.cursor/
 /.idea
 /.nova
@@ -20,7 +21,13 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/app/**
 /storage/app/private-backups/
+/storage/framework/testing-views/
+/storage/framework/views-ppt-audit/
+/storage/framework/views/*.php
+/tmp/
+*.inspect.ndjson
 /vendor
 _ide_helper.php
 Homestead.json

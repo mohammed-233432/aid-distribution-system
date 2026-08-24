@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Campaign;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,6 +20,7 @@ class OrganizationManagementTest extends TestCase
             'name_ar' => 'مؤسسة العون الدولية',
             'name_en' => 'International Aid Foundation',
             'type' => 'donor',
+            'support_type' => 'financial',
             'registration_number' => 'ORG-2026-001',
             'country' => 'فلسطين',
             'phone' => '+970000000000',
@@ -85,6 +87,21 @@ class OrganizationManagementTest extends TestCase
             'is_active' => true,
             'created_by' => $manager->id,
         ]);
+        $campaign = Campaign::create([
+            'code' => 'CMP-ORG-ARCHIVE',
+            'name' => 'حملة مرتبطة بالجهة',
+            'start_date' => '2026-08-01',
+            'end_date' => '2026-09-01',
+            'status' => 'planned',
+            'currency' => 'USD',
+            'created_by' => $manager->id,
+        ]);
+        $campaign->organizations()->attach($organization->id);
+
+        $this->actingAs($manager)->get(route('organizations.index'))
+            ->assertOk()
+            ->assertSeeText('أرشفة')
+            ->assertDontSeeText('حذف نهائي');
 
         $this->actingAs($manager)
             ->delete(route('organizations.destroy', $organization))
@@ -93,7 +110,8 @@ class OrganizationManagementTest extends TestCase
 
         $this->actingAs($manager)
             ->post(route('organizations.restore', $organization->id))
-            ->assertRedirect(route('organizations.show', $organization->id));
+            ->assertRedirect(route('organizations.index', ['status' => 'archived']))
+            ->assertSessionHas('success_actions');
         $this->assertNotSoftDeleted($organization->fresh());
     }
 }

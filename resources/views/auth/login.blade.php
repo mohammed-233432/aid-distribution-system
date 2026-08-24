@@ -367,10 +367,60 @@
             .login-card { border-radius: 1.1rem; }
             .field input { font-size: 16px; }
         }
+
+        /* Split layout: decorative illustration panel alongside the login card on wider screens. */
+        .login-shell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3rem;
+            width: 100%;
+            max-width: 64rem;
+            margin: auto;
+        }
+        .login-illustration { display: none; }
+
+        @media (min-width: 960px) {
+            .login-shell { align-items: stretch; }
+            .login-illustration {
+                display: flex;
+                flex: 1 1 26rem;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                padding: 2rem;
+                border-radius: 1.65rem;
+                overflow: hidden;
+                background: linear-gradient(150deg, #0d3a31 0%, #0b8069 68%, #1fae8f 100%);
+                box-shadow: 0 30px 70px rgba(11, 54, 43, .22);
+            }
+            .login-illustration::before {
+                content: '';
+                position: absolute;
+                inset: -6rem auto auto -4rem;
+                width: 16rem; height: 16rem;
+                border-radius: 50%;
+                border: 2.5rem solid rgba(255,255,255,.05);
+            }
+            .login-illustration::after {
+                content: '';
+                position: absolute;
+                inset: auto -3rem -5rem auto;
+                width: 13rem; height: 13rem;
+                border-radius: 50%;
+                background: rgba(255,255,255,.05);
+            }
+            .login-illustration-inner { position: relative; z-index: 1; max-width: 22rem; text-align: center; color: #eafaf3; }
+            .login-illustration-inner svg { width: 100%; height: auto; margin-bottom: 1.5rem; filter: drop-shadow(0 18px 30px rgba(0,0,0,.18)); }
+            .login-illustration-inner h2 { margin: 0 0 .55rem; font-size: 1.35rem; font-weight: 800; }
+            .login-illustration-inner p { margin: 0; font-size: .85rem; line-height: 1.8; color: #c9e9de; }
+            .login-wrap { flex: 1 1 23.5rem; margin: 0; }
+        }
     </style>
 </head>
 
 <body>
+    <div class="login-shell">
     <div class="login-wrap">
         <div class="login-card">
             <div class="login-logo" aria-hidden="true">
@@ -422,6 +472,26 @@
         @endif
 
         <p class="login-foot">© {{ date('Y') }} نظام توزيع المساعدات</p>
+    </div>
+
+    <div class="login-illustration" aria-hidden="true">
+        <div class="login-illustration-inner">
+            <svg viewBox="0 0 240 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="120" cy="176" rx="72" ry="10" fill="rgba(0,0,0,.14)"/>
+                <path d="M64 96 120 66 176 96 176 152 120 182 64 152Z" fill="rgba(255,255,255,.13)" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+                <path d="M64 96 120 126 176 96" stroke="rgba(255,255,255,.55)" stroke-width="2" fill="none"/>
+                <path d="M120 126V182" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
+                <path d="M92 81 148 111M148 81 92 111" stroke="rgba(255,255,255,.35)" stroke-width="2"/>
+                <path d="M120 100c0-6.6 5.4-12 12-12 5 0 9.3 3 11 7.4C144.7 91 148 95 148 100c0 8-14 16-16 17-2-1-16-9-16-17 0-5 3.3-9 7-10.6 1.7-4.4 6-7.4 11-7.4-6.6 0-12 5.4-12 12Z" fill="#eafaf3" opacity=".92"/>
+                <circle cx="42" cy="60" r="9" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+                <circle cx="198" cy="54" r="7" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+                <circle cx="204" cy="118" r="6" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.55)" stroke-width="1.5"/>
+                <path d="M50 62 90 90M192 58 158 88M198 116 168 128" stroke="rgba(255,255,255,.4)" stroke-width="1.5" stroke-dasharray="3 4"/>
+            </svg>
+            <h2>شبكة مساعدات منظمة</h2>
+            <p>تابع المخزون والدفعات والمخازن، ونسّق التوزيع على العائلات المستفيدة من مكان واحد وبثقة.</p>
+        </div>
+    </div>
     </div>
 
     <script>

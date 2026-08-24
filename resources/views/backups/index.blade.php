@@ -22,7 +22,7 @@
 
     <section class="table-card record-list-card section-gap">
         <div class="panel-head"><h2>النسخ المحفوظة</h2><span>{{ count($backups) }} نسخة</span></div>
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'backups'])
         <table class="table-cards record-table">
             <thead><tr><th>اسم الملف</th><th>تاريخ الإنشاء</th><th>الحجم</th><th>الإجراءات</th></tr></thead>
             <tbody>
@@ -45,8 +45,8 @@
                                 </details>
                             @endif
                             @if(auth()->user()->hasPermission('backups.delete'))
-                                <form method="POST" action="{{ route('backups.destroy', $backup['name']) }}" onsubmit="return confirm('حذف هذه النسخة الاحتياطية؟')">@csrf @method('DELETE')
-                                    <button type="submit" class="link-delete">حذف</button>
+                                <form method="POST" action="{{ route('backups.destroy', $backup['name']) }}" data-confirm="حذف هذه النسخة الاحتياطية نهائيًا؟ لن تتمكن من استعادتها بعد ذلك.">@csrf @method('DELETE')
+                                    <button type="submit" class="link-delete">حذف النسخة</button>
                                 </form>
                             @endif
                         </td>

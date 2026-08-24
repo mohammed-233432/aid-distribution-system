@@ -11,7 +11,9 @@ class InventoryBatchController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = InventoryBatch::query()->with(['inventory.warehouse', 'source', 'createdBy']);
+        $query = InventoryBatch::query()
+            ->whereHas('inventory.warehouse', fn ($warehouses) => $warehouses->active())
+            ->with(['inventory.warehouse', 'source', 'createdBy']);
 
         if ($request->filled('search')) {
             $search = trim($request->string('search')->toString());
@@ -56,7 +58,7 @@ class InventoryBatchController extends Controller
             'batches' => $batches,
             'stats' => $stats,
             'statuses' => InventoryBatch::STATUSES,
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
         ]);
     }
 

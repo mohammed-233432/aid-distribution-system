@@ -79,6 +79,14 @@
                 </summary>
                 <div class="distribution-advanced-grid">
                     <div class="search-field">
+                        <label for="distributionStatus">حالة السجل</label>
+                        <select id="distributionStatus" name="status">
+                            <option value="completed" @selected($filters['status'] === 'completed')>التوزيعات المكتملة</option>
+                            <option value="cancelled" @selected($filters['status'] === 'cancelled')>التوزيعات الملغية</option>
+                            <option value="all" @selected($filters['status'] === 'all')>الكل</option>
+                        </select>
+                    </div>
+                    <div class="search-field">
                         <label for="distributionFamily">العائلة أو رمز QR</label>
                         <input id="distributionFamily" name="family" value="{{ $filters['family'] }}" placeholder="اسم العائلة أو الرمز">
                     </div>
@@ -146,6 +154,7 @@
                 @if($selectedCampaign)<span>الحملة: {{ $selectedCampaign->name }}</span>@endif
                 @if($selectedItem)<span>الصنف: {{ $selectedItem->item_name }}</span>@endif
                 @if($selectedUser)<span>المسجل: {{ $selectedUser->name }}</span>@endif
+                @if($filters['status'] !== 'completed')<span>الحالة: {{ $filters['status'] === 'cancelled' ? 'ملغية' : 'الكل' }}</span>@endif
                 @if($filters['quantity_min'] !== null)<span>الكمية ≥ {{ $filters['quantity_min'] }}</span>@endif
                 @if($filters['quantity_max'] !== null)<span>الكمية ≤ {{ $filters['quantity_max'] }}</span>@endif
             </div>
@@ -174,7 +183,7 @@
             </div>
             <small>صفحة {{ $distributions->currentPage() }} من {{ $distributions->lastPage() }}</small>
         </div>
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'distributions'])
         <table class="table-cards distribution-table">
             <thead>
                 <tr>
@@ -191,7 +200,7 @@
             <tbody>
                 @forelse ($distributions as $dist)
                     <tr>
-                        <td data-label="العائلة">
+                        <td data-label="العائلة" class="record-primary">
                             <a href="{{ route('families.show', $dist->family) }}" class="link-view fw-semibold">{{ $dist->family->family_name }}</a>
                         </td>
                         <td data-label="الحملة">
@@ -203,17 +212,23 @@
                         </td>
                         <td data-label="الصنف">{{ $dist->item->item_name }}</td>
                         <td data-label="المخزن">{{ $dist->item->warehouse->warehouse_name }}</td>
-                        <td data-label="الكمية"><span class="quantity-badge">{{ $dist->quantity_distributed }} وحدة</span></td>
+                        <td data-label="الكمية">
+                            <span class="quantity-badge">{{ $dist->quantity_distributed }} وحدة</span>
+                            @if($dist->isCancelled())<span class="status-badge status-badge--archived">ملغي</span>@endif
+                        </td>
                         <td data-label="التاريخ"><time class="distribution-date" datetime="{{ $dist->distribution_date->format('Y-m-d') }}">{{ $dist->distribution_date->format('Y-m-d') }}</time></td>
                         <td data-label="المسجل">{{ $dist->user->name ?? '—' }}</td>
                         <td data-label="إجراءات" class="actions-cell">
                             <div class="distribution-actions">
-                                <a href="{{ route('distributions.receipt', $dist) }}" class="distribution-action distribution-action--receipt" target="_blank" rel="noopener">السند</a>
-                                @if (auth()->user()->canCancelDistribution())
-                                    <form action="{{ route('distributions.destroy', $dist) }}" method="POST" data-confirm="إلغاء هذا التوزيع؟">
+                                <a href="{{ route('distributions.receipt', $dist) }}" class="distribution-action distribution-action--receipt" target="_blank" rel="noopener">إيصال</a>
+                                @if (!$dist->isCancelled() && auth()->user()->canCancelDistribution())
+                                    <form action="{{ route('distributions.destroy', $dist) }}" method="POST" data-distribution-cancel>
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="distribution-action distribution-action--cancel">إلغاء</button>
+                                        <input type="hidden" name="cancellation_reason">
+                                        <button type="button" class="distribution-action distribution-action--cancel" data-open-distribution-cancel>إلغاء</button>
                                     </form>
+                                @elseif($dist->isCancelled())
+                                    <span class="distribution-action distribution-action--cancel" title="{{ $dist->cancellation_reason }}">ملغي</span>
                                 @endif
                             </div>
                         </td>
@@ -228,4 +243,80 @@
             <div class="table-pager">{{ $distributions->links() }}</div>
         @endif
     </div>
+
+    <dialog class="confirm-dialog distribution-cancel-dialog" id="distributionCancelDialog" aria-labelledby="distributionCancelTitle" aria-describedby="distributionCancelDescription">
+        <div class="confirm-dialog__card">
+            <div class="confirm-dialog__icon" aria-hidden="true">!</div>
+            <div class="distribution-cancel-dialog__heading">
+                <span>تصحيح سجل التوزيع</span>
+                <h2 id="distributionCancelTitle">إلغاء عملية التوزيع</h2>
+            </div>
+            <p id="distributionCancelDescription">ستُعاد الكمية إلى المخزون، وستبقى العملية محفوظة في السجل بحالة «ملغي» مع سبب الإلغاء.</p>
+            <label for="distributionCancellationReason">سبب الإلغاء <small>مطلوب</small></label>
+            <textarea id="distributionCancellationReason" rows="4" minlength="3" maxlength="1000" placeholder="مثال: تم تسجيل الكمية أو العائلة بالخطأ"></textarea>
+            <small class="distribution-cancel-dialog__error" id="distributionCancelError" role="alert" hidden>اكتب سببًا واضحًا من 3 أحرف على الأقل.</small>
+            <div class="confirm-dialog__actions">
+                <button type="button" class="btn-secondary" data-close-distribution-cancel>تراجع</button>
+                <button type="button" class="btn-danger" data-confirm-distribution-cancel>تأكيد الإلغاء</button>
+            </div>
+        </div>
+    </dialog>
 @endsection
+
+@push('styles')
+<style>
+    .distribution-cancel-dialog{width:min(31rem,calc(100vw - 1.5rem))}.distribution-cancel-dialog__heading{margin-top:-2.8rem;margin-inline-start:3.6rem;margin-bottom:1rem}.distribution-cancel-dialog__heading>span{display:block;margin-bottom:.2rem;color:var(--text-muted);font-size:.72rem;font-weight:850}.distribution-cancel-dialog label{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.45rem;color:var(--text-primary);font-size:.82rem;font-weight:900}.distribution-cancel-dialog label small{color:var(--danger);font-size:.65rem}.distribution-cancel-dialog textarea{display:block;width:100%;min-height:7rem;padding:.85rem 1rem;resize:vertical;border:1px solid #bfd5ca;border-radius:.8rem;background:#fff;color:var(--text-primary);font:inherit;line-height:1.65}.distribution-cancel-dialog textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(18,113,91,.12)}.distribution-cancel-dialog textarea.is-invalid{border-color:var(--danger)!important;box-shadow:0 0 0 3px rgba(180,35,24,.1)!important}.distribution-cancel-dialog__error{display:block;margin:.45rem 0 0;color:var(--danger);font-size:.7rem;font-weight:800}.distribution-cancel-dialog__error[hidden]{display:none}.distribution-cancel-dialog .confirm-dialog__actions{margin-top:1.15rem}:root[data-theme="dark"] .distribution-cancel-dialog textarea{border-color:var(--line);background:var(--surface-soft);color:var(--text-primary)}
+    @media(max-width:430px){.distribution-cancel-dialog__heading{margin-top:0;margin-inline-start:0}.distribution-cancel-dialog .confirm-dialog__icon{margin-bottom:.75rem}.distribution-cancel-dialog textarea{min-height:6.5rem}}
+</style>
+@endpush
+
+@push('scripts')
+<script>
+    (() => {
+        const dialog = document.getElementById('distributionCancelDialog');
+        const reasonField = document.getElementById('distributionCancellationReason');
+        const error = document.getElementById('distributionCancelError');
+        let pendingForm = null;
+
+        const resetDialog = () => {
+            reasonField.value = '';
+            reasonField.classList.remove('is-invalid');
+            error.hidden = true;
+            pendingForm = null;
+        };
+
+        document.querySelectorAll('[data-open-distribution-cancel]').forEach((button) => {
+            button.addEventListener('click', () => {
+                pendingForm = button.closest('[data-distribution-cancel]');
+                if (!pendingForm) return;
+                dialog.showModal();
+                window.setTimeout(() => reasonField.focus(), 50);
+            });
+        });
+
+        dialog.querySelector('[data-close-distribution-cancel]').addEventListener('click', () => dialog.close());
+        dialog.querySelector('[data-confirm-distribution-cancel]').addEventListener('click', () => {
+            const reason = reasonField.value.trim();
+            if (reason.length < 3) {
+                reasonField.classList.add('is-invalid');
+                error.hidden = false;
+                reasonField.focus();
+                return;
+            }
+            if (!pendingForm) return;
+            pendingForm.querySelector('[name="cancellation_reason"]').value = reason;
+            pendingForm.requestSubmit();
+        });
+        reasonField.addEventListener('input', () => {
+            if (reasonField.value.trim().length >= 3) {
+                reasonField.classList.remove('is-invalid');
+                error.hidden = true;
+            }
+        });
+        dialog.addEventListener('close', resetDialog);
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
+        });
+    })();
+</script>
+@endpush

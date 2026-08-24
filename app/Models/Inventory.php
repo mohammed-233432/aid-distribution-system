@@ -3,11 +3,15 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Inventory extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'item_name',
         'quantity',
@@ -20,6 +24,11 @@ class Inventory extends Model
         return [
             'expiry_date' => 'date',
         ];
+    }
+
+    public function scopeInActiveWarehouse(Builder $query): Builder
+    {
+        return $query->whereHas('warehouse', fn (Builder $warehouses) => $warehouses->active());
     }
 
     public function warehouse(): BelongsTo

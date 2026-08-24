@@ -68,7 +68,7 @@
 
     <div class="table-card record-list-card reports-list-card mobile-limit-5">
         <div class="panel-head"><h3>معاينة التوزيعات</h3></div>
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'reports-preview'])
         <table class="table-cards record-table">
             <thead>
                 <tr>

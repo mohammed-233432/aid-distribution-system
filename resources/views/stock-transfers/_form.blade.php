@@ -4,9 +4,12 @@
     if ($rows === null) {
         $rows = $editing
             ? $stockTransfer->items->map(fn ($item) => ['source_inventory_id' => $item->source_inventory_id, 'quantity' => $item->quantity])->all()
-            : [['source_inventory_id' => '', 'quantity' => 1]];
+            : [[
+                'source_inventory_id' => $prefillInventoryId ?? '',
+                'quantity' => $prefillInventoryQuantity ?? 1,
+            ]];
     }
-    $sourceWarehouse = old('source_warehouse_id', $editing ? $stockTransfer->source_warehouse_id : '');
+    $sourceWarehouse = old('source_warehouse_id', $editing ? $stockTransfer->source_warehouse_id : ($prefillSourceWarehouseId ?? ''));
     $destinationWarehouse = old('destination_warehouse_id', $editing ? $stockTransfer->destination_warehouse_id : '');
 @endphp
 

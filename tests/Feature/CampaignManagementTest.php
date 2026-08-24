@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Campaign;
 use App\Models\Distribution;
+use App\Models\Donation;
 use App\Models\Family;
 use App\Models\Inventory;
 use App\Models\Organization;
@@ -125,11 +126,29 @@ class CampaignManagementTest extends TestCase
             'currency' => 'USD',
             'created_by' => $manager->id,
         ]);
+        $organization = $this->organization($manager, 'جهة مرتبطة بالحملة');
+        $donation = Donation::create([
+            'organization_id' => $organization->id,
+            'campaign_id' => $campaign->id,
+            'donation_number' => 'DON-ARCHIVE-CAMPAIGN',
+            'donation_type' => 'financial',
+            'donation_date' => '2026-08-10',
+            'status' => 'draft',
+            'created_by' => $manager->id,
+        ]);
+        $donation->delete();
+
+        $this->actingAs($manager)->get(route('campaigns.index'))
+            ->assertOk()
+            ->assertSeeText('أرشفة')
+            ->assertDontSeeText('حذف نهائي');
 
         $this->actingAs($manager)->delete(route('campaigns.destroy', $campaign))->assertRedirect(route('campaigns.index'));
         $this->assertSoftDeleted($campaign);
 
-        $this->actingAs($manager)->post(route('campaigns.restore', $campaign->id))->assertRedirect(route('campaigns.show', $campaign->id));
+        $this->actingAs($manager)->post(route('campaigns.restore', $campaign->id))
+            ->assertRedirect(route('campaigns.index', ['status' => 'archived']))
+            ->assertSessionHas('success_actions');
         $this->assertNotSoftDeleted($campaign->fresh());
     }
 

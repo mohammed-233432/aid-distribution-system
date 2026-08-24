@@ -23,9 +23,10 @@
     <select id="organization_id" name="organization_id" required>
         <option value="">اختر الجهة</option>
         @foreach($organizations as $organization)
-            <option value="{{ $organization->id }}" @selected((int) old('organization_id', $editing ? $donation->organization_id : $selectedOrganizationId) === $organization->id)>{{ $organization->name_ar }}{{ $organization->name_en ? ' — '.$organization->name_en : '' }}</option>
+            <option value="{{ $organization->id }}" data-support-type="{{ $organization->support_type }}" @selected((int) old('organization_id', $editing ? $donation->organization_id : $selectedOrganizationId) === $organization->id)>{{ $organization->name_ar }}{{ $organization->name_en ? ' — '.$organization->name_en : '' }}</option>
         @endforeach
     </select>
+    <small class="field-hint" id="voucherSupportHint" hidden>هذه الجهة تدعم بالكبونات — يمكنك تحديد المخزن المستفيد حتى لو لم يكن التبرع عينياً، وسيُربط المخزن بالجهة تلقائياً عند اعتماد الاستلام.</small>
 </div>
 <div>
     <label for="campaign_id">الحملة أو المشروع</label>

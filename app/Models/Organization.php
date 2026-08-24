@@ -21,10 +21,16 @@ class Organization extends Model
         'implementer' => 'جهة منفّذة',
     ];
 
+    public const SUPPORT_TYPES = [
+        'financial' => 'دعم مالي',
+        'vouchers' => 'دعم كبونات',
+    ];
+
     protected $fillable = [
         'name_ar',
         'name_en',
         'type',
+        'support_type',
         'registration_number',
         'country',
         'phone',
@@ -70,9 +76,24 @@ class Organization extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function sponsoredWarehouses(): HasMany
+    {
+        return $this->hasMany(Warehouse::class, 'sponsor_organization_id');
+    }
+
     public function typeLabel(): string
     {
         return self::TYPES[$this->type] ?? $this->type;
+    }
+
+    public function supportTypeLabel(): string
+    {
+        return self::SUPPORT_TYPES[$this->support_type] ?? $this->support_type;
+    }
+
+    public function supportsVouchers(): bool
+    {
+        return $this->support_type === 'vouchers';
     }
 
     public function statusLabel(): string

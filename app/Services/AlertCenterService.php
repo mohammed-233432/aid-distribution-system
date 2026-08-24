@@ -37,7 +37,7 @@ class AlertCenterService
         $settings = $this->settings();
         $alerts = collect();
 
-        Inventory::query()->with('warehouse')->orderBy('quantity')->get()->each(function (Inventory $inventory) use ($alerts, $settings) {
+        Inventory::inActiveWarehouse()->with('warehouse')->orderBy('quantity')->get()->each(function (Inventory $inventory) use ($alerts, $settings) {
             if ($inventory->quantity <= 0) {
                 $alerts->push($this->make(
                     "stock-out-{$inventory->id}", 'stock', 'critical', 'نفاد المخزون',
@@ -55,7 +55,7 @@ class AlertCenterService
             }
         });
 
-        InventoryBatch::query()->available()->with('inventory.warehouse')
+        InventoryBatch::query()->available()->whereHas('inventory.warehouse', fn ($warehouses) => $warehouses->active())->with('inventory.warehouse')
             ->whereNotNull('expiry_date')
             ->whereDate('expiry_date', '<=', today()->addDays($settings['expiry_warning_days']))
             ->orderBy('expiry_date')->get()
@@ -130,6 +130,7 @@ class AlertCenterService
         $monthlyLimit = (int) config('aid.max_distributions_per_family_per_month', 0);
         if ($monthlyLimit > 0) {
             Family::query()->withCount(['distributions as monthly_distributions_count' => fn ($query) => $query
+                ->completed()
                 ->whereBetween('distribution_date', [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()])])
                 ->orderBy('family_name')->get()
                 ->filter(fn (Family $family) => $family->monthly_distributions_count >= $monthlyLimit)

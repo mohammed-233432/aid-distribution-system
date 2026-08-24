@@ -45,7 +45,7 @@ class AlertController extends Controller
             'settings' => $center->settings(),
             'types' => AlertCenterService::TYPES,
             'severities' => AlertCenterService::SEVERITIES,
-            'warehouses' => Warehouse::query()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
         ]);
     }
 

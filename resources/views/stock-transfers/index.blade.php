@@ -20,7 +20,7 @@
     </form>
 
     <section class="table-card record-list-card transfer-list-card">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'stock-transfers'])
         <table class="table-cards record-table"><thead><tr><th>رقم النقل</th><th>المسار</th><th>التاريخ</th><th>الأصناف</th><th>الوحدات</th><th>الحالة</th><th>المنشئ</th><th>إجراءات</th></tr></thead><tbody>
             @forelse($transfers as $transfer)
                 <tr>

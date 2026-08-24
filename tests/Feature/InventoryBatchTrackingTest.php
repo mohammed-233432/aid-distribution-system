@@ -60,14 +60,18 @@ class InventoryBatchTrackingTest extends TestCase
         $distribution = Distribution::firstOrFail();
 
         $this->actingAs($user)
-            ->delete(route('distributions.destroy', $distribution))
+            ->delete(route('distributions.destroy', $distribution), ['cancellation_reason' => 'تصحيح عملية اختبارية'])
             ->assertRedirect(route('distributions.index'));
 
         $this->assertSame(5, $earlier->fresh()->quantity_remaining);
         $this->assertSame(5, $later->fresh()->quantity_remaining);
         $this->assertSame('active', $earlier->fresh()->status);
         $this->assertSame(10, $inventory->fresh()->quantity);
-        $this->assertDatabaseMissing('distributions', ['id' => $distribution->id]);
+        $this->assertDatabaseHas('distributions', [
+            'id' => $distribution->id,
+            'status' => 'cancelled',
+            'cancellation_reason' => 'تصحيح عملية اختبارية',
+        ]);
     }
 
     public function test_storekeeper_can_view_batch_list_and_details(): void

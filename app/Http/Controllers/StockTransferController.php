@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -45,7 +46,7 @@ class StockTransferController extends Controller
 
         return view('stock-transfers.index', [
             'transfers' => $query->paginate(config('aid.pagination_per_page', 8))->withQueryString(),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
             'statuses' => StockTransfer::STATUSES,
             'stats' => [
                 'total' => StockTransfer::count(),
@@ -56,9 +57,21 @@ class StockTransferController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('stock-transfers.create', $this->formData());
+        $data = $this->formData();
+        $sourceWarehouseId = $request->integer('source_warehouse_id') ?: null;
+        $requestedInventoryId = $request->integer('inventory_id') ?: null;
+        $prefillInventory = $requestedInventoryId
+            ? $data['inventories']->first(fn ($inventory) => $inventory->id === $requestedInventoryId
+                && $inventory->warehouse_id === $sourceWarehouseId)
+            : null;
+
+        return view('stock-transfers.create', $data + [
+            'prefillSourceWarehouseId' => $sourceWarehouseId,
+            'prefillInventoryId' => $prefillInventory?->id,
+            'prefillInventoryQuantity' => $prefillInventory ? (int) $prefillInventory->distributable_quantity : null,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -270,7 +283,7 @@ class StockTransferController extends Controller
     private function formData(): array
     {
         return [
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
             'inventories' => Inventory::with('warehouse:id,warehouse_name')
                 ->withSum(['batches as distributable_quantity' => fn ($batches) => $batches->distributable()], 'quantity_remaining')
                 ->whereHas('batches', fn ($batches) => $batches->distributable())
@@ -282,8 +295,8 @@ class StockTransferController extends Controller
     private function validatedData(Request $request): array
     {
         $validated = $request->validate([
-            'source_warehouse_id' => ['required', 'integer', 'exists:warehouses,id', 'different:destination_warehouse_id'],
-            'destination_warehouse_id' => ['required', 'integer', 'exists:warehouses,id', 'different:source_warehouse_id'],
+            'source_warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->whereNull('archived_at'), 'different:destination_warehouse_id'],
+            'destination_warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->whereNull('archived_at'), 'different:source_warehouse_id'],
             'transfer_date' => ['required', 'date'],
             'expected_arrival_date' => ['nullable', 'date', 'after_or_equal:transfer_date'],
             'notes' => ['nullable', 'string', 'max:2000'],

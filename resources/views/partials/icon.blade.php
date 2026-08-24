@@ -34,6 +34,12 @@
         @case('warehouse')
             <path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h6M9 14h6M9 18h6"/>
             @break
+        @case('archive')
+            <path d="M4 7h16v13H4zM3 3h18v4H3zM9 11h6"/>
+            @break
+        @case('restore')
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>
+            @break
         @case('chart')
             <path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/>
             @break

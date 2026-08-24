@@ -46,7 +46,7 @@
     </form>
 
     <div class="table-card record-list-card organization-list-card mobile-limit-6">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'organizations'])
         <table class="table-cards record-table">
             <thead>
                 <tr>
@@ -69,7 +69,10 @@
                             @endif
                             @if ($organization->name_en)<small class="record-secondary" dir="ltr">{{ $organization->name_en }}</small>@endif
                         </td>
-                        <td data-label="النوع"><span class="organization-type-badge">{{ $organization->typeLabel() }}</span></td>
+                        <td data-label="النوع">
+                            <span class="organization-type-badge">{{ $organization->typeLabel() }}</span>
+                            <small class="record-secondary">{{ $organization->supportTypeLabel() }}</small>
+                        </td>
                         <td data-label="الدولة">{{ $organization->country ?? '—' }}</td>
                         <td data-label="جهة التواصل">
                             {{ $organization->primaryContact?->name ?? '—' }}
@@ -79,11 +82,13 @@
                             <span class="status-badge {{ $organization->trashed() ? 'status-badge--archived' : ($organization->is_active ? 'status-badge--active' : 'status-badge--inactive') }}">{{ $organization->statusLabel() }}</span>
                         </td>
                         <td data-label="إجراءات" class="actions-cell">
+                            @php($hasHistory = $organization->donation_history_count > 0 || $organization->campaigns_count > 0 || $organization->sponsored_warehouses_count > 0)
                             @if ($organization->trashed())
                             @if (auth()->user()->hasPermission('organizations.archive'))
                                     <form action="{{ route('organizations.restore', $organization->id) }}" method="POST" class="inline">
                                         @csrf
-                                        <button type="submit" class="link-action link-edit">استعادة</button>
+                                        @include('partials.list-return')
+                                        <button type="submit" class="link-action link-restore">@include('partials.icon', ['name' => 'restore'])<span>استعادة</span></button>
                                     </form>
                                 @endif
                             @else
@@ -92,10 +97,11 @@
                                 <a href="{{ route('organizations.edit', $organization) }}" class="link-action link-edit">تعديل</a>
                             @endif
                             @if (auth()->user()->hasPermission('organizations.archive'))
-                                <form action="{{ route('organizations.destroy', $organization) }}" method="POST" class="inline" data-confirm="أرشفة هذه الجهة؟ ستبقى بياناتها محفوظة ويمكن استعادتها لاحقاً.">
+                                <form action="{{ route('organizations.destroy', $organization) }}" method="POST" class="inline" data-confirm="{{ $hasHistory ? 'أرشفة الجهة مع الاحتفاظ بجميع سجلاتها وارتباطاتها؟' : 'حذف الجهة غير المستخدمة نهائيًا؟' }}">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="link-action link-delete">أرشفة</button>
+                                        @include('partials.list-return')
+                                        <button type="submit" class="link-action {{ $hasHistory ? 'link-archive' : 'link-delete' }}">@if($hasHistory) @include('partials.icon', ['name' => 'archive']) @endif<span>{{ $hasHistory ? 'أرشفة' : 'حذف نهائي' }}</span></button>
                                     </form>
                                 @endif
                             @endif

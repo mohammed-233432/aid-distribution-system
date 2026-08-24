@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -44,7 +45,7 @@ class StockCountController extends Controller
 
         return view('stock-counts.index', [
             'counts' => $query->paginate(config('aid.pagination_per_page', 8))->withQueryString(),
-            'warehouses' => Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']),
+            'warehouses' => Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']),
             'statuses' => StockCount::STATUSES,
             'stats' => [
                 'total' => StockCount::count(),
@@ -58,14 +59,14 @@ class StockCountController extends Controller
     public function create(): View
     {
         return view('stock-counts.create', [
-            'warehouses' => Warehouse::withCount('inventories')->orderBy('warehouse_name')->get(),
+            'warehouses' => Warehouse::active()->withCount('inventories')->orderBy('warehouse_name')->get(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'warehouse_id' => ['required', 'integer', 'exists:warehouses,id'],
+            'warehouse_id' => ['required', 'integer', Rule::exists('warehouses', 'id')->whereNull('archived_at')],
             'counted_at' => ['required', 'date', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
@@ -305,8 +306,15 @@ class StockCountController extends Controller
     public function destroy(Request $request, StockCount $stockCount): RedirectResponse
     {
         $this->ensureEditable($request, $stockCount);
+
+        try {
+            $stockCount->delete();
+        } catch (\Illuminate\Database\QueryException $e) {
+            return redirect()->route('stock-counts.index')
+                ->with('error', 'لا يمكن حذف هذا الجرد لوجود سجلات مرتبطة به.');
+        }
+
         AuditTrail::log('stock_count.deleted', $stockCount, ['count_number' => $stockCount->count_number]);
-        $stockCount->delete();
 
         return redirect()->route('stock-counts.index')->with('success', 'تم حذف مسودة الجرد.');
     }

@@ -39,7 +39,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middlewareFor(['create', 'store'], 'permission:warehouses.create')
         ->middlewareFor(['edit', 'update'], 'permission:warehouses.update')
         ->middlewareFor('destroy', 'permission:warehouses.delete');
+    Route::post('warehouses/{warehouse}/restore', [WarehouseController::class, 'restore'])
+        ->whereNumber('warehouse')->middleware('permission:warehouses.delete')->name('warehouses.restore');
 
+    Route::post('inventories/{inventory}/restore', [InventoryController::class, 'restore'])
+        ->whereNumber('inventory')->middleware('permission:inventories.delete')->name('inventories.restore');
     Route::resource('inventories', InventoryController::class)
         ->middlewareFor(['index', 'show'], 'permission:inventories.view')
         ->middlewareFor(['create', 'store'], 'permission:inventories.create')
@@ -88,6 +92,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('permission:families.update')->name('families.update');
     Route::delete('families/{family}', [FamilyController::class, 'destroy'])
         ->middleware('permission:families.delete')->name('families.destroy');
+    Route::post('families/{family}/restore', [FamilyController::class, 'restore'])
+        ->whereNumber('family')->middleware('permission:families.delete')->name('families.restore');
     Route::get('families/{family}/qr', [FamilyController::class, 'qr'])
         ->middleware('permission:families.view')->name('families.qr');
     Route::get('families/{family}', [FamilyController::class, 'show'])
@@ -121,6 +127,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middlewareFor(['edit', 'update'], 'permission:donations.update');
     Route::post('donations/{donation}/receive', [DonationController::class, 'receive'])
         ->whereNumber('donation')->middleware('permission:donations.receive')->name('donations.receive');
+    Route::post('donations/{donation}/cancel', [DonationController::class, 'cancel'])
+        ->whereNumber('donation')->middleware('permission:donations.archive')->name('donations.cancel');
     Route::delete('donations/{donation}', [DonationController::class, 'destroy'])
         ->whereNumber('donation')->middleware('permission:donations.archive')->name('donations.destroy');
     Route::post('donations/{donation}/restore', [DonationController::class, 'restore'])
@@ -169,6 +177,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->middleware('permission:users.permissions')->name('users.permissions');
     Route::put('users/{user}/permissions', [UserController::class, 'updatePermissions'])
         ->middleware('permission:users.permissions')->name('users.permissions.update');
+    Route::post('users/{user}/restore', [UserController::class, 'restore'])
+        ->middleware('permission:users.deactivate')->name('users.restore');
     Route::resource('users', UserController::class)->except(['show'])
         ->middlewareFor('index', 'permission:users.view')
         ->middlewareFor(['create', 'store'], 'permission:users.create')

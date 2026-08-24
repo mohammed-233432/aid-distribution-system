@@ -27,7 +27,7 @@
     </form>
 
     <div class="table-card record-list-card donation-list-card mobile-limit-6">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'donations'])
         <table class="table-cards record-table">
             <thead><tr><th>رقم التبرع</th><th>الجهة</th><th>الحملة</th><th>النوع</th><th>المخزن</th><th>الكمية</th><th>التاريخ</th><th>الحالة</th><th>إجراءات</th></tr></thead>
             <tbody>
@@ -36,8 +36,8 @@
                         <td data-label="رقم التبرع" class="record-primary">
                             @if($donation->trashed())<strong dir="ltr">{{ $donation->donation_number }}</strong>@else<a href="{{ route('donations.show', $donation) }}"><strong dir="ltr">{{ $donation->donation_number }}</strong></a>@endif
                         </td>
-                        <td data-label="الجهة">{{ $donation->organization->name_ar }}</td>
-                        <td data-label="الحملة">@if($donation->campaign && !$donation->campaign->trashed())<a href="{{ route('campaigns.show', $donation->campaign) }}" class="link-view">{{ $donation->campaign->name }}</a>@else{{ $donation->campaign?->name ?? '—' }}@endif</td>
+                        <td data-label="الجهة"><span class="donation-organization-name" title="{{ $donation->organization->name_ar }}">{{ $donation->organization->name_ar }}</span></td>
+                        <td data-label="الحملة"><span class="donation-campaign-name">@if($donation->campaign && !$donation->campaign->trashed())<a href="{{ route('campaigns.show', $donation->campaign) }}" class="link-view" title="{{ $donation->campaign->name }}">{{ $donation->campaign->name }}</a>@else{{ $donation->campaign?->name ?? '—' }}@endif</span></td>
                         <td data-label="النوع"><span class="organization-type-badge">{{ $donation->typeLabel() }}</span></td>
                         <td data-label="المخزن">{{ $donation->warehouse?->warehouse_name ?? 'لا ينطبق' }}</td>
                         <td data-label="الكمية"><span class="quantity-badge">{{ number_format((int) ($donation->items_sum_quantity ?? 0)) }} وحدة</span></td>
@@ -46,12 +46,12 @@
                         <td data-label="إجراءات" class="actions-cell">
                             <div class="donation-row-actions">
                             @if($donation->trashed())
-                                @if(auth()->user()->hasPermission('donations.archive'))<form action="{{ route('donations.restore', $donation->id) }}" method="POST" class="inline">@csrf<button type="submit" class="link-action link-edit">استعادة</button></form>@endif
+                                @if(auth()->user()->hasPermission('donations.archive'))<form action="{{ route('donations.restore', $donation->id) }}" method="POST" class="inline">@csrf @include('partials.list-return')<button type="submit" class="link-action link-restore">@include('partials.icon', ['name' => 'restore'])<span>استعادة</span></button></form>@endif
                             @else
                                 <a href="{{ route('donations.show', $donation) }}" class="link-action link-view">عرض</a>
                                 @if($donation->isDraft() && auth()->user()->hasPermission('donations.update'))<a href="{{ route('donations.edit', $donation) }}" class="link-action link-edit">تعديل</a>@endif
                                 @if($donation->isDraft() && auth()->user()->hasPermission('donations.archive'))
-                                    <form action="{{ route('donations.destroy', $donation) }}" method="POST" class="inline" data-confirm="أرشفة مسودة التبرع؟">@csrf @method('DELETE')<button type="submit" class="link-action link-delete">أرشفة</button></form>
+                                    <form action="{{ route('donations.destroy', $donation) }}" method="POST" class="inline" data-confirm="حذف مسودة التبرع نهائيًا؟">@csrf @method('DELETE') @include('partials.list-return')<button type="submit" class="link-action link-delete">حذف المسودة</button></form>
                                 @endif
                             @endif
                             </div>
@@ -66,3 +66,17 @@
         @if($donations->hasPages())<div class="table-pager">{{ $donations->links() }}</div>@endif
     </div>
 @endsection
+
+@push('styles')
+<style>
+    /* Without `table-layout: fixed`, the `width` percentages below are only a hint —
+       the browser can still widen a column past it to fit long unbroken content (a long
+       organization or campaign name), pushing into — or visually overlapping — the next
+       column. Fixed layout makes each column's width absolute, so text is guaranteed to
+       wrap inside its own column instead. */
+    .donation-list-card .record-table{table-layout:fixed}
+    .donation-list-card .record-table th:nth-child(1){width:12%}.donation-list-card .record-table th:nth-child(2){width:16%}.donation-list-card .record-table th:nth-child(3){width:15%}.donation-list-card .record-table th:nth-child(4){width:8%}.donation-list-card .record-table th:nth-child(5){width:9%}.donation-list-card .record-table th:nth-child(6){width:8%}.donation-list-card .record-table th:nth-child(7){width:9%}.donation-list-card .record-table th:nth-child(8){width:8%}.donation-list-card .record-table th:nth-child(9){width:15%}
+    .donation-list-card .record-table tbody td{min-width:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere}.donation-list-card .record-table tbody td:nth-child(1),.donation-list-card .record-table tbody td:nth-child(4),.donation-list-card .record-table tbody td:nth-child(6),.donation-list-card .record-table tbody td:nth-child(7),.donation-list-card .record-table tbody td:nth-child(8){white-space:nowrap}.donation-organization-name,.donation-campaign-name{display:block;max-width:100%;line-height:1.65;white-space:normal;overflow-wrap:anywhere}.donation-campaign-name a{display:inline;white-space:normal;overflow-wrap:anywhere}.donation-row-actions{align-items:stretch}.donation-row-actions>*,.donation-row-actions .link-action{min-width:0;width:100%;margin:0}.donation-row-actions>form:last-child:nth-child(3){grid-column:1/-1}
+    @media(max-width:1125px){.donation-list-card .record-table tbody td:nth-child(4),.donation-list-card .record-table tbody td:nth-child(7),.donation-list-card .record-table tbody td:nth-child(8){white-space:normal}}
+</style>
+@endpush

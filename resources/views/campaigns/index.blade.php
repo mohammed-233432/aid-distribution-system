@@ -26,7 +26,7 @@
     </form>
 
     <div class="table-card record-list-card campaign-list-card mobile-limit-6">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'campaigns'])
         <table class="table-cards record-table">
             <thead><tr><th>الحملة</th><th>المدة</th><th>الجهات</th><th>الهدف</th><th>العمليات</th><th>الحالة</th><th>إجراءات</th></tr></thead>
             <tbody>
@@ -34,18 +34,32 @@
                     <tr>
                         <td data-label="الحملة" class="record-primary">@if($campaign->trashed())<strong>{{ $campaign->name }}</strong>@else<a href="{{ route('campaigns.show', $campaign) }}"><strong>{{ $campaign->name }}</strong></a>@endif<small class="record-secondary" dir="ltr">{{ $campaign->code }}</small></td>
                         <td data-label="المدة"><span class="distribution-date">{{ $campaign->start_date->format('Y-m-d') }}</span><small class="record-secondary distribution-date">{{ $campaign->end_date->format('Y-m-d') }}</small></td>
-                        <td data-label="الجهات">{{ $campaign->organizations->take(2)->pluck('name_ar')->join('، ') ?: '—' }}@if($campaign->organizations->count() > 2)<small class="record-secondary">+{{ $campaign->organizations->count() - 2 }} جهات</small>@endif</td>
+                        <td data-label="الجهات">
+                            @if($campaign->organizations->isEmpty())
+                                <span class="campaign-organizations-empty">—</span>
+                            @else
+                                <div class="campaign-organizations">
+                                    @foreach($campaign->organizations->take(2) as $organization)
+                                        <span title="{{ $organization->name_ar }}">{{ $organization->name_ar }}</span>
+                                    @endforeach
+                                    @if($campaign->organizations->count() > 2)
+                                        <small>+{{ $campaign->organizations->count() - 2 }} جهات</small>
+                                    @endif
+                                </div>
+                            @endif
+                        </td>
                         <td data-label="الهدف">{{ $campaign->target_families ? number_format($campaign->target_families).' عائلة' : 'غير محدد' }}</td>
                         <td data-label="العمليات"><strong>{{ number_format($campaign->donations_count) }}</strong> تبرع<small class="record-secondary">{{ number_format($campaign->distributions_count) }} توزيع</small></td>
                         <td data-label="الحالة"><span class="status-badge campaign-status--{{ $campaign->trashed() ? 'archived' : $campaign->status }}">{{ $campaign->statusLabel() }}</span></td>
                         <td data-label="إجراءات" class="actions-cell">
+                            @php($hasHistory = $campaign->donation_history_count > 0 || $campaign->distributions_count > 0)
                             <div class="campaign-row-actions">
                             @if($campaign->trashed())
-                                @if(auth()->user()->hasPermission('campaigns.archive'))<form action="{{ route('campaigns.restore', $campaign->id) }}" method="POST" class="inline">@csrf<button class="link-action link-edit">استعادة</button></form>@endif
+                                @if(auth()->user()->hasPermission('campaigns.archive'))<form action="{{ route('campaigns.restore', $campaign->id) }}" method="POST" class="inline">@csrf @include('partials.list-return')<button class="link-action link-restore">@include('partials.icon', ['name' => 'restore'])<span>استعادة</span></button></form>@endif
                             @else
                                 <a href="{{ route('campaigns.show', $campaign) }}" class="link-action link-view">عرض</a>
                                 @if(auth()->user()->hasPermission('campaigns.update'))<a href="{{ route('campaigns.edit', $campaign) }}" class="link-action link-edit">تعديل</a>@endif
-                                @if(auth()->user()->hasPermission('campaigns.archive'))<form action="{{ route('campaigns.destroy', $campaign) }}" method="POST" class="inline" data-confirm="أرشفة هذه الحملة؟ ستبقى كل السجلات المرتبطة محفوظة.">@csrf @method('DELETE')<button class="link-action link-delete">أرشفة</button></form>@endif
+                                @if(auth()->user()->hasPermission('campaigns.archive'))<form action="{{ route('campaigns.destroy', $campaign) }}" method="POST" class="inline" data-confirm="{{ $hasHistory ? 'أرشفة الحملة مع الاحتفاظ بالتبرعات والتوزيعات المرتبطة بها؟' : 'حذف الحملة غير المستخدمة نهائيًا؟' }}">@csrf @method('DELETE') @include('partials.list-return')<button class="link-action {{ $hasHistory ? 'link-archive' : 'link-delete' }}">@if($hasHistory) @include('partials.icon', ['name' => 'archive']) @endif<span>{{ $hasHistory ? 'أرشفة' : 'حذف نهائي' }}</span></button></form>@endif
                             @endif
                             </div>
                         </td>
@@ -57,3 +71,12 @@
         @if($campaigns->hasPages())<div class="table-pager">{{ $campaigns->links() }}</div>@endif
     </div>
 @endsection
+
+@push('styles')
+<style>
+    .campaign-list-card .record-table th:nth-child(1){width:19%}.campaign-list-card .record-table th:nth-child(2){width:13%}.campaign-list-card .record-table th:nth-child(3){width:23%}.campaign-list-card .record-table th:nth-child(4){width:10%}.campaign-list-card .record-table th:nth-child(5){width:10%}.campaign-list-card .record-table th:nth-child(6){width:9%}.campaign-list-card .record-table th:nth-child(7){width:16%}
+    .campaign-list-card .record-table tbody td{min-width:0;white-space:normal;overflow:hidden;overflow-wrap:anywhere}.campaign-list-card .record-table tbody td:nth-child(2),.campaign-list-card .record-table tbody td:nth-child(4),.campaign-list-card .record-table tbody td:nth-child(5),.campaign-list-card .record-table tbody td:nth-child(6){white-space:nowrap}.campaign-organizations{display:flex;align-items:flex-start;flex-wrap:wrap;gap:.35rem;max-width:100%}.campaign-organizations>span{display:block;max-width:100%;padding:.28rem .48rem;border:1px solid #d6e7df;border-radius:.55rem;background:#f5faf8;color:#315e52;font-size:.67rem;font-weight:750;line-height:1.55;white-space:normal;overflow-wrap:anywhere}.campaign-organizations>small{display:inline-flex;align-items:center;padding:.22rem .4rem;border-radius:999px;background:#e4f4ee;color:#08745f;font-size:.61rem;font-weight:900}.campaign-organizations-empty{color:var(--text-muted)}
+    :root[data-theme="dark"] .campaign-organizations>span{border-color:var(--line);background:#153832;color:#c9ddd7}:root[data-theme="dark"] .campaign-organizations>small{background:#17483c;color:#70d7bc}
+    @media(max-width:1125px){.campaign-list-card .record-table tbody td:nth-child(2),.campaign-list-card .record-table tbody td:nth-child(4),.campaign-list-card .record-table tbody td:nth-child(5),.campaign-list-card .record-table tbody td:nth-child(6){white-space:normal}}
+</style>
+@endpush

@@ -7,6 +7,7 @@ use App\Models\DonationItem;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\AuditTrail;
+use App\Support\ListReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -20,7 +21,11 @@ class CampaignController extends Controller
     {
         $query = Campaign::query()
             ->with(['organizations:id,name_ar', 'manager:id,name'])
-            ->withCount(['donations', 'distributions']);
+            ->withCount([
+                'donations',
+                'donations as donation_history_count' => fn ($donations) => $donations->withTrashed(),
+                'distributions',
+            ]);
 
         if ($request->filled('search')) {
             $search = trim($request->string('search')->toString());
@@ -94,7 +99,7 @@ class CampaignController extends Controller
             'distributions' => fn ($query) => $query->with(['family', 'item', 'user'])->latest('distribution_date')->limit(6),
         ]);
 
-        $familiesReached = $campaign->distributions()->distinct()->count('family_id');
+        $familiesReached = $campaign->distributions()->completed()->distinct()->count('family_id');
         $stats = [
             'received_value' => $campaign->donations()
                 ->where('status', 'received')
@@ -104,7 +109,7 @@ class CampaignController extends Controller
                 ->where('campaign_id', $campaign->id)
                 ->where('status', 'received'))
                 ->sum('quantity'),
-            'distributed_units' => $campaign->distributions()->sum('quantity_distributed'),
+            'distributed_units' => $campaign->distributions()->completed()->sum('quantity_distributed'),
             'families_reached' => $familiesReached,
             'progress' => $campaign->target_families
                 ? min(100, (int) round(($familiesReached / $campaign->target_families) * 100))
@@ -143,30 +148,49 @@ class CampaignController extends Controller
             ->with('success', 'تم تحديث بيانات الحملة بنجاح.');
     }
 
-    public function destroy(Campaign $campaign): RedirectResponse
+    public function destroy(Request $request, Campaign $campaign): RedirectResponse
     {
+        $hasHistory = $campaign->donations()->withTrashed()->exists()
+            || $campaign->distributions()->exists();
+
+        if (! $hasHistory) {
+            $code = $campaign->code;
+            $campaign->forceDelete();
+            AuditTrail::log('campaign.deleted', null, ['code' => $code]);
+
+            return redirect()->to(ListReturn::url($request, 'campaigns.index'))
+                ->with('success', 'تم حذف الحملة غير المستخدمة نهائيًا.');
+        }
+
         $campaign->delete();
         AuditTrail::log('campaign.archived', $campaign, ['code' => $campaign->code]);
 
-        return redirect()->route('campaigns.index')
-            ->with('success', 'تمت أرشفة الحملة مع الاحتفاظ بجميع التبرعات والتوزيعات المرتبطة بها.');
+        return redirect()->to(ListReturn::url($request, 'campaigns.index'))
+            ->with('success', 'تمت أرشفة الحملة مع الاحتفاظ بجميع التبرعات والتوزيعات المرتبطة بها.')
+            ->with('success_actions', [
+                ['label' => 'عرض المؤرشفة', 'url' => route('campaigns.index', ['status' => 'archived'])],
+            ]);
     }
 
-    public function restore(int $campaign): RedirectResponse
+    public function restore(Request $request, int $campaign): RedirectResponse
     {
-        $campaign = Campaign::withTrashed()->findOrFail($campaign);
+        $campaign = Campaign::onlyTrashed()->findOrFail($campaign);
         $campaign->restore();
         AuditTrail::log('campaign.restored', $campaign, ['code' => $campaign->code]);
 
-        return redirect()->route('campaigns.show', $campaign)
-            ->with('success', 'تمت استعادة الحملة بنجاح.');
+        return redirect()->to(ListReturn::url($request, 'campaigns.index', ['status' => 'archived']))
+            ->with('success', 'تمت استعادة الحملة بنجاح وأصبحت ضمن الحملات النشطة.')
+            ->with('success_actions', [
+                ['label' => 'عرض الحملة', 'url' => route('campaigns.show', $campaign)],
+                ['label' => 'الانتقال إلى النشطة', 'url' => route('campaigns.index')],
+            ]);
     }
 
     private function formData(): array
     {
         return [
             'organizations' => Organization::where('is_active', true)->orderBy('name_ar')->get(['id', 'name_ar', 'name_en']),
-            'managers' => User::whereIn('role', ['Manager', 'Storekeeper'])->orderBy('name')->get(['id', 'name', 'role']),
+            'managers' => User::where('is_active', true)->whereIn('role', ['Manager', 'Storekeeper'])->orderBy('name')->get(['id', 'name', 'role']),
             'statuses' => Campaign::STATUSES,
             'currencies' => Campaign::CURRENCIES,
         ];

@@ -3,15 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Family;
+use App\Services\AuditTrail;
+use App\Support\ListReturn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class FamilyController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Family::withCount('distributions');
+        $showArchived = $request->string('status')->toString() === 'archived';
+        $query = Family::query()
+            ->when($showArchived, fn ($families) => $families->onlyTrashed())
+            ->withCount([
+                'distributions' => fn ($distributions) => $distributions->completed(),
+                'distributions as distribution_history_count',
+            ]);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -24,7 +33,9 @@ class FamilyController extends Controller
 
         $families = $query->latest()->paginate(config('aid.pagination_per_page', 8))->withQueryString();
 
-        return view('families.index', compact('families'));
+        $archivedCount = Family::onlyTrashed()->count();
+
+        return view('families.index', compact('families', 'archivedCount', 'showArchived'));
     }
 
     public function create(): View
@@ -48,15 +59,18 @@ class FamilyController extends Controller
             ->with('success', 'تم تسجيل العائلة بنجاح.');
     }
 
-    public function show(Family $family): View
+    public function show(int $family): View
     {
+        $family = Family::withTrashed()->findOrFail($family);
         $family->load(['distributions.item.warehouse', 'distributions.user']);
 
         return view('families.show', compact('family'));
     }
 
-    public function qr(Family $family): View
+    public function qr(int $family): View
     {
+        $family = Family::withTrashed()->findOrFail($family);
+
         return view('families.qr', compact('family'));
     }
 
@@ -81,11 +95,42 @@ class FamilyController extends Controller
             ->with('success', 'تم تحديث بيانات العائلة بنجاح.');
     }
 
-    public function destroy(Family $family): RedirectResponse
+    public function destroy(Request $request, Family $family): RedirectResponse
     {
-        $family->delete();
+        if ($family->distributions()->exists()) {
+            $family->delete();
+            AuditTrail::log('family.archived', $family, ['family_name' => $family->family_name]);
+            Cache::forget('dashboard.stats');
+            Cache::forget('alert-center.navigation-summary');
 
-        return redirect()->route('families.index')
-            ->with('success', 'تم حذف العائلة بنجاح.');
+            return redirect()->to(ListReturn::url($request, 'families.index'))
+                ->with('success', 'تمت أرشفة العائلة مع الاحتفاظ بسجل توزيعاتها. لن تظهر في عمليات التوزيع الجديدة.')
+                ->with('success_actions', [
+                    ['label' => 'عرض المؤرشفة', 'url' => route('families.index', ['status' => 'archived'])],
+                ]);
+        }
+
+        $family->forceDelete();
+        AuditTrail::log('family.deleted', $family, ['family_name' => $family->family_name]);
+        Cache::forget('dashboard.stats');
+
+        return redirect()->to(ListReturn::url($request, 'families.index'))
+            ->with('success', 'تم حذف العائلة غير المستخدمة نهائيًا.');
+    }
+
+    public function restore(Request $request, int $family): RedirectResponse
+    {
+        $family = Family::onlyTrashed()->findOrFail($family);
+        $family->restore();
+        AuditTrail::log('family.restored', $family, ['family_name' => $family->family_name]);
+        Cache::forget('dashboard.stats');
+        Cache::forget('alert-center.navigation-summary');
+
+        return redirect()->to(ListReturn::url($request, 'families.index', ['status' => 'archived']))
+            ->with('success', 'تمت استعادة العائلة وأصبحت متاحة للتوزيعات الجديدة.')
+            ->with('success_actions', [
+                ['label' => 'عرض العائلة', 'url' => route('families.show', $family)],
+                ['label' => 'الانتقال إلى النشطة', 'url' => route('families.index')],
+            ]);
     }
 }

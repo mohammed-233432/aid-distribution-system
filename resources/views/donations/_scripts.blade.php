@@ -2,8 +2,10 @@
 <script>
     (function () {
         var typeField = document.getElementById('donation_type');
+        var organizationField = document.getElementById('organization_id');
         var warehouseField = document.getElementById('warehouse_id');
         var warehouseWrap = document.getElementById('donationWarehouseField');
+        var voucherHint = document.getElementById('voucherSupportHint');
         var itemsSection = document.getElementById('donationItemsSection');
         var rows = document.getElementById('donationItemRows');
         var template = document.getElementById('donationItemTemplate');
@@ -11,6 +13,11 @@
         var nextIndex = rows ? rows.querySelectorAll('[data-donation-item]').length : 0;
 
         if (!typeField || !warehouseField || !itemsSection || !rows || !template) return;
+
+        function organizationSupportsVouchers() {
+            var option = organizationField && organizationField.selectedOptions[0];
+            return !!option && option.dataset.supportType === 'vouchers';
+        }
 
         function filterInventoryOptions(select) {
             var warehouseId = warehouseField.value;
@@ -25,10 +32,14 @@
 
         function refreshRows() {
             var inKind = typeField.value === 'in_kind';
-            warehouseWrap.hidden = !inKind;
+            var voucherOrg = organizationSupportsVouchers();
+            var showWarehouse = inKind || voucherOrg;
+
+            warehouseWrap.hidden = !showWarehouse;
             itemsSection.hidden = !inKind;
-            warehouseField.disabled = !inKind;
+            warehouseField.disabled = !showWarehouse;
             warehouseField.required = inKind;
+            if (voucherHint) voucherHint.hidden = !(voucherOrg && !inKind);
             rows.querySelectorAll('input, select').forEach(function (field) {
                 field.disabled = !inKind;
             });
@@ -50,6 +61,7 @@
         addButton.addEventListener('click', addRow);
         typeField.addEventListener('change', refreshRows);
         warehouseField.addEventListener('change', refreshRows);
+        if (organizationField) organizationField.addEventListener('change', refreshRows);
         rows.addEventListener('click', function (event) {
             var button = event.target.closest('[data-remove-item]');
             if (!button) return;

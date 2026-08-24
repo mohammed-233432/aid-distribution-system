@@ -14,6 +14,7 @@ use App\Services\DistributionFilterService;
 use App\Services\InventoryBatchService;
 use App\Services\PdfExport;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class DistributionController extends Controller
             ->paginate(config('aid.pagination_per_page', 8))
             ->withQueryString();
 
-        $warehouses = Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']);
+        $warehouses = Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']);
         $campaigns = Campaign::withTrashed()->orderBy('name')->get(['id', 'name', 'code', 'deleted_at']);
         $items = Inventory::query()->whereHas('distributions')->orderBy('item_name')->get(['id', 'item_name', 'warehouse_id']);
         $users = User::query()->whereHas('distributions')
@@ -55,6 +56,7 @@ class DistributionController extends Controller
         $summary = $filterService->summary($filters, $request->user());
         $advancedActive = collect($filters)->only(['family', 'warehouse_id', 'campaign_id', 'item_id', 'user_id', 'quantity_min', 'quantity_max'])
             ->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty();
+        $advancedActive = $advancedActive || $filters['status'] !== 'completed';
 
         return view('distributions.index', compact('distributions', 'warehouses', 'campaigns', 'items', 'users', 'summary', 'filters', 'advancedActive'));
     }
@@ -74,9 +76,19 @@ class DistributionController extends Controller
             }
         }
 
-        $warehouses = Warehouse::orderBy('warehouse_name')->get(['id', 'warehouse_name']);
+        $warehouses = Warehouse::active()->orderBy('warehouse_name')->get(['id', 'warehouse_name']);
         $campaigns = Campaign::where('status', 'active')->orderBy('name')->get(['id', 'name', 'code']);
         $selectedCampaignId = old('campaign_id', $request->integer('campaign_id') ?: null);
+
+        // Both lists are small enough (a few hundred rows each) to render as plain <select>
+        // options and let the searchable dropdown filter them client-side, instead of the
+        // page firing a search request per keystroke.
+        $families = Family::orderBy('family_name')->get(['id', 'family_name', 'qr_code', 'members_count']);
+        $distributableItems = Inventory::inActiveWarehouse()->with('warehouse:id,warehouse_name')
+            ->withSum(['batches as distributable_quantity' => fn ($query) => $query->distributable()], 'quantity_remaining')
+            ->whereHas('batches', fn ($batches) => $batches->distributable())
+            ->orderBy('item_name')
+            ->get(['id', 'item_name', 'warehouse_id']);
 
         return view('distributions.create', compact(
             'selectedFamily',
@@ -84,7 +96,9 @@ class DistributionController extends Controller
             'selectedItem',
             'warehouses',
             'campaigns',
-            'selectedCampaignId'
+            'selectedCampaignId',
+            'families',
+            'distributableItems'
         ));
     }
 
@@ -113,7 +127,7 @@ class DistributionController extends Controller
     {
         $q = trim($request->string('q')->toString());
 
-        $query = Inventory::with('warehouse:id,warehouse_name')
+        $query = Inventory::inActiveWarehouse()->with('warehouse:id,warehouse_name')
             ->withSum(['batches as distributable_quantity' => fn ($batches) => $batches->distributable()], 'quantity_remaining')
             ->whereHas('batches', fn ($batches) => $batches->distributable());
 
@@ -138,7 +152,7 @@ class DistributionController extends Controller
     public function store(Request $request, InventoryBatchService $batches): RedirectResponse
     {
         $validated = $request->validate([
-            'family_id' => 'required|exists:families,id',
+            'family_id' => ['required', Rule::exists('families', 'id')->whereNull('deleted_at')],
             'campaign_id' => ['nullable', Rule::exists('campaigns', 'id')->whereNull('deleted_at')->where('status', 'active')],
             'item_id' => 'required|exists:inventories,id',
             'quantity_distributed' => 'required|integer|min:1',
@@ -155,7 +169,7 @@ class DistributionController extends Controller
                     throw new \RuntimeException($limitMessage);
                 }
 
-                $inventory = Inventory::lockForUpdate()->findOrFail($validated['item_id']);
+                $inventory = Inventory::inActiveWarehouse()->lockForUpdate()->findOrFail($validated['item_id']);
 
                 if ($inventory->quantity < $validated['quantity_distributed']) {
                     throw new \RuntimeException('الكمية المطلوبة أكبر من المتوفر في المخزون.');
@@ -163,6 +177,7 @@ class DistributionController extends Controller
 
                 $distribution = Distribution::create([
                     ...$validated,
+                    'status' => 'completed',
                     'user_id' => auth()->id(),
                 ]);
 
@@ -190,21 +205,47 @@ class DistributionController extends Controller
             'لا يمكنك إلغاء توزيع سجله مستخدم آخر.'
         );
 
-        DB::transaction(function () use ($distribution, $batches) {
-            $inventory = Inventory::lockForUpdate()->find($distribution->item_id);
-            if ($inventory) {
-                $batches->restoreDistribution($inventory, $distribution);
-                $inventory->increment('quantity', $distribution->quantity_distributed);
-                $inventory->refresh();
-                AuditTrail::stock($inventory, 'distribution_cancelled', $distribution->quantity_distributed, $distribution, 'إلغاء توزيع وإرجاع الكمية');
-            }
-            AuditTrail::log('distribution.cancelled', $distribution, ['quantity' => $distribution->quantity_distributed]);
-            $distribution->delete();
-        });
+        if ($distribution->isCancelled()) {
+            return redirect()->route('distributions.index')
+                ->with('error', 'هذا التوزيع ملغي مسبقًا.');
+        }
+
+        $validated = $request->validate([
+            'cancellation_reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($request, $distribution, $batches, $validated) {
+                $inventory = Inventory::lockForUpdate()->find($distribution->item_id);
+                if ($inventory) {
+                    $inventory->loadMissing('warehouse');
+                    if ($inventory->warehouse?->isArchived()) {
+                        throw new \RuntimeException('أعد تفعيل مخزن الصنف قبل إلغاء التوزيع وإرجاع الكمية إليه.');
+                    }
+                    $batches->restoreDistribution($inventory, $distribution);
+                    $inventory->increment('quantity', $distribution->quantity_distributed);
+                    $inventory->refresh();
+                    AuditTrail::stock($inventory, 'distribution_cancelled', $distribution->quantity_distributed, $distribution, 'إلغاء توزيع وإرجاع الكمية');
+                }
+                $distribution->update([
+                    'status' => 'cancelled',
+                    'cancelled_by' => $request->user()->id,
+                    'cancelled_at' => now(),
+                    'cancellation_reason' => $validated['cancellation_reason'],
+                ]);
+                AuditTrail::log('distribution.cancelled', $distribution, [
+                    'quantity' => $distribution->quantity_distributed,
+                    'reason' => $validated['cancellation_reason'],
+                ]);
+            });
+        } catch (QueryException $e) {
+            return redirect()->route('distributions.index')
+                ->with('error', 'لا يمكن إلغاء هذا التوزيع لوجود سجلات مرتبطة به.');
+        }
 
         Cache::forget('dashboard.stats');
 
         return redirect()->route('distributions.index')
-            ->with('success', 'تم إلغاء التوزيع وإرجاع الكمية للمخزون.');
+            ->with('success', 'تم إلغاء التوزيع وإرجاع الكمية للمخزون مع الاحتفاظ بالسجل وسبب الإلغاء.');
     }
 }

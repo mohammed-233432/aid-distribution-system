@@ -19,6 +19,11 @@ class EnsureDailyBackup
 
         if (config('backup.enabled') && $request->user() && ! App::runningUnitTests()) {
             App::terminating(function (): void {
+                $failureKey = 'database-backup.daily-failed';
+                if (Cache::has($failureKey)) {
+                    return;
+                }
+
                 $lock = Cache::lock('database-backup.daily', 600);
 
                 if (! $lock->get()) {
@@ -30,7 +35,13 @@ class EnsureDailyBackup
                     if (! $backups->hasBackupForToday()) {
                         $backups->create('automatic');
                     }
+                    Cache::forget($failureKey);
                 } catch (Throwable $exception) {
+                    Cache::put(
+                        $failureKey,
+                        true,
+                        now()->addMinutes(max(1, (int) config('backup.retry_after_minutes', 30)))
+                    );
                     Log::error('Automatic database backup failed.', ['exception' => $exception]);
                 } finally {
                     $lock->release();

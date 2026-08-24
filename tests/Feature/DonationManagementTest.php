@@ -150,6 +150,69 @@ class DonationManagementTest extends TestCase
         $this->assertDatabaseCount('donation_items', 0);
     }
 
+    public function test_voucher_organization_financial_donation_links_warehouse_sponsor_on_receive(): void
+    {
+        [$manager, , $warehouse] = $this->fixtures();
+        $voucherOrganization = Organization::create([
+            'name_ar' => 'جهة داعمة بالكبونات',
+            'type' => 'supporter',
+            'support_type' => 'vouchers',
+            'is_active' => true,
+            'created_by' => $manager->id,
+        ]);
+
+        $this->actingAs($manager)->post(route('donations.store'), [
+            'organization_id' => $voucherOrganization->id,
+            'warehouse_id' => $warehouse->id,
+            'donation_number' => 'DON-VOUCHER-1',
+            'donation_type' => 'financial',
+            'donation_date' => '2026-08-14',
+            'estimated_value' => '500.00',
+            'currency' => 'USD',
+            'notes' => 'دعم بكبونات',
+        ])->assertRedirect();
+
+        $donation = Donation::where('donation_number', 'DON-VOUCHER-1')->firstOrFail();
+        $this->assertSame($warehouse->id, $donation->warehouse_id);
+
+        $this->assertNull($warehouse->fresh()->sponsor_organization_id);
+
+        $this->actingAs($manager)->post(route('donations.receive', $donation))->assertRedirect();
+
+        $this->assertSame($voucherOrganization->id, $warehouse->fresh()->sponsor_organization_id);
+        $this->assertDatabaseHas('audit_logs', [
+            'event' => 'warehouse.sponsor_linked',
+            'subject_id' => $warehouse->id,
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('warehouses.show', $warehouse))
+            ->assertOk()
+            ->assertSee('جهة داعمة بالكبونات');
+    }
+
+    public function test_plain_financial_organization_donation_does_not_keep_warehouse_or_link_sponsor(): void
+    {
+        [$manager, $organization, $warehouse] = $this->fixtures();
+
+        $this->actingAs($manager)->post(route('donations.store'), [
+            'organization_id' => $organization->id,
+            'warehouse_id' => $warehouse->id,
+            'donation_number' => 'DON-CASH-2',
+            'donation_type' => 'financial',
+            'donation_date' => '2026-08-14',
+            'estimated_value' => '750.00',
+            'currency' => 'USD',
+        ])->assertRedirect();
+
+        $donation = Donation::where('donation_number', 'DON-CASH-2')->firstOrFail();
+        $this->assertNull($donation->warehouse_id);
+
+        $this->actingAs($manager)->post(route('donations.receive', $donation))->assertRedirect();
+
+        $this->assertNull($warehouse->fresh()->sponsor_organization_id);
+    }
+
     public function test_donation_item_must_belong_to_selected_warehouse(): void
     {
         [$manager, $organization, $warehouse, $inventory] = $this->fixtures();

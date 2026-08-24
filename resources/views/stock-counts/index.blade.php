@@ -24,7 +24,7 @@
     </form>
 
     <section class="table-card record-list-card stock-count-list-card">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'stock-counts'])
         <table class="table-cards record-table">
             <thead><tr><th>رقم الجرد</th><th>المخزن</th><th>تاريخ الجرد</th><th>الأصناف</th><th>الفروقات</th><th>الحالة</th><th>المنشئ</th><th>إجراءات</th></tr></thead>
             <tbody>

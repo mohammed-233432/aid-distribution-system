@@ -21,7 +21,7 @@
 
     <section class="table-card record-list-card activity-list-card section-gap">
         <div class="panel-head"><h3>حركات المخزون</h3></div>
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'activity-movements'])
         <table class="table-cards record-table activity-table activity-movements-table">
             <thead><tr><th>التاريخ</th><th>الصنف</th><th>الحركة</th><th>الكمية</th><th>المستخدم</th></tr></thead>
             <tbody>
@@ -52,7 +52,7 @@
 
     <section class="table-card record-list-card activity-list-card">
         <div class="panel-head"><h3>سجل التدقيق</h3></div>
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'activity-audit'])
         <table class="table-cards record-table activity-table activity-audit-table">
             <thead><tr><th>الوقت</th><th>العملية</th><th>المستخدم</th></tr></thead>
             <tbody>

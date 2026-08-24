@@ -1,7 +1,0 @@
-<div class="transfer-item-row" data-transfer-item>
-    <label><span>الصنف *</span><select name="items[<?php echo e($index); ?>][source_inventory_id]" data-transfer-inventory required><option value="">اختر الصنف</option><?php $__currentLoopData = $inventories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $inventory): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><option value="<?php echo e($inventory->id); ?>" data-warehouse="<?php echo e($inventory->warehouse_id); ?>" data-available="<?php echo e((int) $inventory->distributable_quantity); ?>" <?php if((int) ($row['source_inventory_id'] ?? 0) === $inventory->id): echo 'selected'; endif; ?>><?php echo e($inventory->item_name); ?> — <?php echo e($inventory->warehouse->warehouse_name); ?> — صالح للنقل <?php echo e(number_format((int) $inventory->distributable_quantity)); ?></option><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?></select></label>
-    <label><span>الكمية *</span><input type="number" min="1" max="1000000000" step="1" inputmode="numeric" name="items[<?php echo e($index); ?>][quantity]" value="<?php echo e($row['quantity'] ?? 1); ?>" data-transfer-quantity required></label>
-    <span class="transfer-item-available" data-transfer-available>اختر الصنف لمعرفة المتاح</span>
-    <button type="button" class="transfer-item-remove" data-remove-transfer-item aria-label="حذف الصنف">×</button>
-</div>
-<?php /**PATH C:\laragon\www\aiddistribution-2\resources\views\stock-transfers\_item-row.blade.php ENDPATH**/ ?>

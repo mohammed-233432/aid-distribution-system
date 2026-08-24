@@ -34,6 +34,9 @@ class DistributionFilterService
             'user_id' => $request->filled('user_id') ? $request->integer('user_id') : null,
             'quantity_min' => $quantityMin,
             'quantity_max' => $quantityMax,
+            'status' => in_array($request->input('status'), ['completed', 'cancelled', 'all'], true)
+                ? $request->input('status')
+                : 'completed',
         ];
     }
 
@@ -41,6 +44,7 @@ class DistributionFilterService
     {
         return Distribution::query()
             ->with(['family', 'campaign', 'item.warehouse', 'user'])
+            ->when($filters['status'] !== 'all', fn ($query) => $query->where('status', $filters['status']))
             ->whereDate('distribution_date', '>=', $filters['from'])
             ->whereDate('distribution_date', '<=', $filters['to'])
             ->when($viewer && ! $viewer->hasPermission('distributions.view_all'), fn ($query) => $query->where('user_id', $viewer->id))
@@ -88,6 +92,7 @@ class DistributionFilterService
             $filters['family'] ? 'العائلة: '.$filters['family'] : null,
             $filters['quantity_min'] !== null ? 'الكمية من: '.$filters['quantity_min'] : null,
             $filters['quantity_max'] !== null ? 'الكمية إلى: '.$filters['quantity_max'] : null,
+            $filters['status'] === 'cancelled' ? 'الحالة: ملغية' : null,
         ]);
     }
 

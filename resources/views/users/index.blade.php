@@ -50,8 +50,12 @@
                 <footer>
                     @if(auth()->user()->hasPermission('users.permissions'))<a href="{{ route('users.permissions', $user) }}" class="user-card-action is-primary">الصلاحيات</a>@endif
                     @if(auth()->user()->hasPermission('users.update'))<a href="{{ route('users.edit', $user) }}" class="user-card-action">بيانات الحساب</a>@endif
-                    @if(auth()->user()->hasPermission('users.deactivate') && $user->is_active && $user->id !== auth()->id())
-                        <form action="{{ route('users.destroy', $user) }}" method="POST" data-confirm="إيقاف حساب {{ $user->name }}؟ ستبقى سجلاته محفوظة.">@csrf @method('DELETE')<button type="submit" class="user-card-action is-danger">إيقاف</button></form>
+                    @if(auth()->user()->hasPermission('users.deactivate') && $user->id !== auth()->id())
+                        @if($user->is_active)
+                            <form action="{{ route('users.destroy', $user) }}" method="POST" data-confirm="إيقاف حساب {{ $user->name }}؟ ستبقى سجلاته محفوظة.">@csrf @method('DELETE')<button type="submit" class="user-card-action is-danger">إيقاف</button></form>
+                        @else
+                            <form action="{{ route('users.restore', $user) }}" method="POST">@csrf<button type="submit" class="user-card-action">إعادة التفعيل</button></form>
+                        @endif
                     @endif
                 </footer>
             </article>

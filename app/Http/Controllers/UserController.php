@@ -191,6 +191,27 @@ class UserController extends Controller
         return redirect()->route('users.index')->with('success', 'تم إيقاف الحساب مع الاحتفاظ بجميع سجلاته السابقة.');
     }
 
+    public function restore(Request $request, User $user): RedirectResponse
+    {
+        if ($user->is_active) {
+            return back()->with('error', 'هذا الحساب نشط بالفعل.');
+        }
+
+        $this->ensureActiveAccountHasAccess($user->role, true, $user->permission_overrides);
+        $user->update([
+            'is_active' => true,
+            'deactivated_at' => null,
+            'deactivated_by' => null,
+        ]);
+        AuditTrail::log('user.reactivated', $user, [
+            'role' => $user->role,
+            'reactivated_by' => $request->user()->id,
+        ]);
+
+        return redirect()->route('users.index', ['status' => 'inactive'])
+            ->with('success', 'تمت إعادة تفعيل الحساب مع صلاحياته المحفوظة.');
+    }
+
     private function permissionFormData(?User $user = null): array
     {
         $role = old('role', $user?->role ?? 'Distributor');

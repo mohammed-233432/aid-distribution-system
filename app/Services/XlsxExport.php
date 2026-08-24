@@ -144,7 +144,7 @@ class XlsxExport
                 $nameLength = strlen($name);
                 $localHeader = pack(
                     'VvvvvvVVVvv',
-                    0x04034b50,
+                    0x04034B50,
                     20,
                     0,
                     8,
@@ -161,7 +161,7 @@ class XlsxExport
 
                 $centralDirectory .= pack(
                     'VvvvvvvVVVvvvvvVV',
-                    0x02014b50,
+                    0x02014B50,
                     20,
                     20,
                     0,
@@ -185,7 +185,7 @@ class XlsxExport
             self::writeAll($handle, $centralDirectory);
             self::writeAll($handle, pack(
                 'VvvvvVVv',
-                0x06054b50,
+                0x06054B50,
                 0,
                 0,
                 count($entries),

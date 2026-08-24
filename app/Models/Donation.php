@@ -38,6 +38,9 @@ class Donation extends Model
         'created_by',
         'received_by',
         'received_at',
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
         'notes',
     ];
 
@@ -46,6 +49,7 @@ class Donation extends Model
         return [
             'donation_date' => 'date',
             'received_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'estimated_value' => 'decimal:2',
         ];
     }
@@ -80,6 +84,11 @@ class Donation extends Model
         return $this->belongsTo(User::class, 'received_by');
     }
 
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
     public function typeLabel(): string
     {
         return self::TYPES[$this->donation_type] ?? $this->donation_type;
@@ -97,5 +106,15 @@ class Donation extends Model
     public function isDraft(): bool
     {
         return $this->status === 'draft';
+    }
+
+    public function isReceived(): bool
+    {
+        return $this->status === 'received';
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'cancelled';
     }
 }

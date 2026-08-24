@@ -17,6 +17,7 @@
         <div class="campaign-hero__actions">
             <span class="status-badge campaign-status--{{ $campaign->status }}">{{ $campaign->statusLabel() }}</span>
             @if(auth()->user()->hasPermission('campaigns.update'))<a href="{{ route('campaigns.edit', $campaign) }}" class="btn-secondary">تعديل الحملة</a>@endif
+            <a href="{{ route('campaigns.index') }}" class="btn-secondary">العودة إلى الحملات</a>
         </div>
     </header>
 

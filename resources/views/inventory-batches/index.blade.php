@@ -25,7 +25,7 @@
     </form>
 
     <div class="table-card record-list-card batch-list-card mobile-limit-6">
-        @include('partials.table-card-open')
+        @include('partials.table-card-open', ['viewSwitcher' => true, 'viewKey' => 'inventory-batches'])
         <table class="table-cards record-table"><thead><tr><th>الدفعة</th><th>الصنف</th><th>المخزن</th><th>المستلم</th><th>المتبقي</th><th>الانتهاء</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
             @forelse($batches as $batch)
                 <tr>

@@ -898,32 +898,44 @@
             transform: translateY(-1px);
         }
 
+        /* Was styled for a dark card background (near-white text at low opacity) from an
+           earlier design pass — on this app's actual light forms that read as barely
+           visible text. Rebuilt to match the rest of the site's light theme + accent
+           tokens instead. */
         .chip {
             display: inline-flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 0.65rem;
-            padding: 0.75rem 1rem;
-            border-radius: 999px;
-            background: rgba(255,255,255,0.02);
-            border: 1px solid rgba(255,255,255,0.04);
-            color: var(--card-text);
-            font-size: 0.95rem;
+            gap: .55rem;
+            padding: .6rem .5rem .6rem 1rem;
+            border-radius: .85rem;
+            background: var(--accent-soft);
+            border: 1px solid #bde3d3;
+            color: var(--text-primary);
+            font-size: .85rem;
         }
 
         .chip strong {
-            font-weight: 700;
-            color: var(--card-text);
+            font-weight: 800;
+            color: var(--accent-dark);
         }
 
         .chip-remove {
             width: auto;
-            min-width: 2.2rem;
-            padding: 0.5rem;
+            min-width: 2rem;
+            min-height: 2rem;
+            padding: .4rem;
             border-radius: 999px;
-            background: rgba(248, 113, 113, 0.12);
-            color: #b91c1c;
-            border-color: rgba(248, 113, 113, 0.2);
+            background: #fff;
+            color: var(--danger);
+            border: 1px solid #f0c9c9;
+            font-size: .8rem;
+            line-height: 1;
+        }
+        .chip-remove:hover {
+            background: var(--danger);
+            color: #fff;
+            border-color: var(--danger);
         }
 
         .detail-grid {
@@ -1534,11 +1546,18 @@
        .kpi-card:hover,
        .meta-pill:hover,
        .analytics-panel:hover,
-       .performance-panel:hover,
-       .dashboard-card:hover,
-       .table-card:hover {
+       .performance-panel:hover {
            transform: translateY(-4px);
            box-shadow: 0 22px 42px rgba(59, 130, 246, 0.12);
+       }
+
+       /* On-brand hover-lift for the live card components (the rule above is scoped
+          to the legacy unused analytics classes only — .dashboard-card/.table-card
+          previously inherited its off-brand blue glow by accident). */
+       .dashboard-card:hover,
+       .table-card:hover {
+           transform: translateY(-3px);
+           box-shadow: 0 16px 34px rgba(23, 53, 43, .12);
        }
 
        .kpi-card::before {
@@ -1784,7 +1803,7 @@
    .topbar-title, .topbar-user strong { color: #fff; }
    .topbar-user, .topbar-user span { color: #c8dbd4; }
    .menu-toggle { color: #fff; background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.18); }
-   .page-content { max-width: 1440px; padding: 1.75rem; gap: 1.25rem; }
+   .page-content { max-width: 1440px; padding: 1.75rem 1.75rem 3rem; gap: 1.25rem; }
    .table-card, .form-card, .dashboard-card { background: var(--surface); color: var(--text-primary); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow); }
    .table-card { overflow: hidden; }
    .table-card .panel-head, .dashboard-card .panel-head { padding: 1rem 1.25rem; background: linear-gradient(90deg, #f0f7f3, #fbfdfc); border-bottom: 1px solid #dcebe4; color: var(--text-primary); }
@@ -1864,7 +1883,7 @@
    .max-w-lg > form input, .max-w-lg > form select { min-height: 3.15rem; background: #fff !important; border-color: #bfd5ca !important; color: #173a30 !important; }
    .max-w-lg > form button[type="submit"] { background: var(--accent) !important; font-family: inherit; font-weight: 800; border-radius: .65rem !important; }
    @media (max-width: 900px) {
-       .page-content { padding: 1rem; }
+       .page-content { padding: 1rem 1rem 2.25rem; }
        .topbar { padding: .85rem 1rem; }
        .topbar-title { font-size: 1.05rem; }
        .table-scroll-hint { display: none !important; }
@@ -1872,15 +1891,21 @@
        .table-card .table-cards, .table-wrap table.table-cards { display: block; min-width: 0 !important; width: 100%; }
        .table-card .table-cards thead { display: none; }
        .table-card .table-cards tbody { display: grid; gap: .75rem; padding: .75rem; }
-       .table-card .table-cards tbody tr, .table-card .table-cards tbody tr:nth-child(even) { display: block; height: auto; margin: 0; padding: .2rem .8rem; background: #fff; border: 1px solid #dceae3; border-radius: .8rem; box-shadow: 0 3px 10px rgba(25,64,53,.04); }
-       .table-card .table-cards tbody td { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 2.8rem; padding: .5rem 0; border-bottom: 1px solid #edf2ef; text-align: left; }
-       .table-card .table-cards tbody td:last-child { border-bottom: 0; }
-       .table-card .table-cards tbody td::before { content: attr(data-label); flex: 0 0 38%; color: #658076 !important; font-size: .77rem; font-weight: 800; text-align: right; }
-       .table-card .table-cards tbody td > * { text-align: left; }
+       {{-- Two fields per row instead of one-per-row — cuts card height roughly in half.
+            The record's title column (.record-primary, used across every index table)
+            spans the full width as a header, and the actions row (.actions-cell) spans
+            full width at the bottom; every other field sits in a compact 2-column grid. --}}
+       .table-card .table-cards tbody tr, .table-card .table-cards tbody tr:nth-child(even) { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem .9rem; height: auto; margin: 0; padding: .85rem .9rem; background: #fff; border: 1px solid #dceae3; border-radius: .8rem; box-shadow: 0 3px 10px rgba(25,64,53,.04); }
+       .table-card .table-cards tbody td { display: block; min-height: 0; padding: 0; border-bottom: 0; text-align: right; }
+       .table-card .table-cards tbody td::before { content: attr(data-label); display: block; margin-bottom: .2rem; color: #658076 !important; font-size: .66rem; font-weight: 800; text-align: right; }
+       .table-card .table-cards tbody td > * { text-align: right; }
+       .table-card .table-cards tbody td.record-primary { grid-column: 1 / -1; padding-bottom: .6rem; margin-bottom: .1rem; border-bottom: 1px solid #edf2ef; }
+       .table-card .table-cards tbody td.record-primary::before { display: none; }
+       .table-card .table-cards tbody td.record-primary strong { font-size: .95rem; }
        .table-card .table-cards .empty-row { text-align: center; }
-       .table-card .table-cards .empty-row td { display: block; text-align: center; }
+       .table-card .table-cards .empty-row td { display: block; grid-column: 1 / -1; text-align: center; }
        .table-card .table-cards .empty-row td::before { display: none; }
-       .actions-cell { display: flex !important; justify-content: flex-start !important; }
+       .actions-cell { grid-column: 1 / -1; display: flex !important; justify-content: flex-start !important; margin-top: .2rem; padding-top: .6rem !important; border-top: 1px solid #edf2ef; }
        .actions-cell::before { display: none; }
        .detail-grid { grid-template-columns: 1fr; }
        .form-actions { justify-content: stretch; }
@@ -1901,11 +1926,13 @@
    .stat-card__value { display: block; margin-top: .45rem; color: var(--text-primary); font-size: 1.7rem; font-weight: 800; }
    .stat-card__icon { float: left; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: .7rem; background: var(--accent-soft); color: var(--accent); font-weight: 800; }
    .dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
-   @media (max-width: 1023px) { .sidebar { background: #12372e; } .page-content { padding: 1.25rem; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-   @media (max-width: 640px) { .topbar { padding: .85rem 1rem; } .page-content { padding: 1rem; } .topbar-user { display: none; } .dashboard-hero { padding: 1.25rem; align-items: flex-start; flex-direction: column; } .stats-grid, .dashboard-grid { grid-template-columns: 1fr; } .page-toolbar, .search-row { align-items: stretch; flex-direction: column; } .page-toolbar > .btn-primary, .search-row > .btn-secondary { width: 100%; text-align: center; } table.table-cards, .table-wrap table.table-cards { min-width: 0; } }
+   @media (max-width: 1023px) { .sidebar { background: #12372e; } .page-content { padding: 1.25rem 1.25rem 2.5rem; } .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+   @media (max-width: 640px) { .topbar { padding: .85rem 1rem; } .page-content { padding: 1rem 1rem 2.25rem; } .topbar-user { display: none; } .dashboard-hero { padding: 1.25rem; align-items: flex-start; flex-direction: column; } .stats-grid, .dashboard-grid { grid-template-columns: 1fr; } .page-toolbar, .search-row { align-items: stretch; flex-direction: column; } .page-toolbar > .btn-primary, .search-row > .btn-secondary { width: 100%; text-align: center; } table.table-cards, .table-wrap table.table-cards { min-width: 0; } }
    </style>
     @include('partials.design-system')
     @include('partials.responsive-polish')
+    @include('partials.record-view-switcher')
+    @stack('styles')
 </head>
 
 <body>
@@ -2106,7 +2133,17 @@
                         @if (session('success'))
                             <div class="app-toast app-toast--success" role="status" data-toast data-timeout="5000">
                                 <span class="app-toast__signal" aria-hidden="true">✓</span>
-                                <div><strong>تمت العملية بنجاح</strong><p>{{ session('success') }}</p></div>
+                                <div class="app-toast__content">
+                                    <strong>تمت العملية بنجاح</strong>
+                                    <p>{{ session('success') }}</p>
+                                    @if (session('success_actions'))
+                                        <div class="app-toast__actions">
+                                            @foreach (session('success_actions') as $action)
+                                                <a href="{{ $action['url'] }}">{{ $action['label'] }}</a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
                                 <button type="button" class="app-toast__close" data-toast-close aria-label="إغلاق الإشعار">@include('partials.icon', ['name' => 'close'])</button>
                             </div>
                         @endif
@@ -2374,6 +2411,11 @@
             });
 
             document.querySelectorAll('form').forEach(function(form) {
+                // A `method="dialog"` form (the confirm dialog's cancel/confirm buttons)
+                // just closes the <dialog> locally — it never hits the network — so it
+                // should never get the network-submission loading spinner treatment below.
+                if (form.getAttribute('method') === 'dialog') return;
+
                 form.addEventListener('submit', function(event) {
                     if (event.defaultPrevented || !form.checkValidity() || form.classList.contains('is-submitting')) {
                         return;
@@ -2408,6 +2450,322 @@
                     });
                 });
             });
+        })();
+    </script>
+
+    {{-- Replaces every native <select> popup (unstyleable cross-browser) with a custom
+         dropdown matching the design system. The original <select> stays in the DOM —
+         visually hidden but still focusable and validated — so `name`, `required`, and any
+         `change` listeners elsewhere keep working untouched. Runs on page load and again for
+         any <select> added later (e.g. dynamically inserted donation/transfer item rows). --}}
+    <script>
+        (function() {
+            function buildSelect(select) {
+                if (select.dataset.aidEnhanced || select.multiple) return;
+                select.dataset.aidEnhanced = '1';
+
+                // A handful of forms use `<label>النص <select>...</select></label>` —
+                // label text and the field as flex-row siblings. Once this select becomes
+                // a wide custom trigger, it can end up squeezing that label text down to a
+                // sliver depending on which of several competing (and hard to individually
+                // untangle) stylesheet rules happens to win for that label's `display`.
+                // Setting it inline here is the one fix that's guaranteed to win regardless.
+                if (select.parentElement && select.parentElement.tagName === 'LABEL') {
+                    // A plain inline-style assignment loses to a stylesheet rule that
+                    // itself uses `!important` (which at least one competing rule here
+                    // does) — matching that with setProperty(..., 'important') is what
+                    // actually wins regardless of which stylesheet rule the label matches.
+                    select.parentElement.style.setProperty('display', 'grid', 'important');
+                }
+
+                var wrap = document.createElement('div');
+                wrap.className = 'aid-select ' + select.className;
+                select.parentNode.insertBefore(wrap, select);
+                select.className = 'aid-select__native';
+                select.tabIndex = -1;
+                wrap.appendChild(select);
+
+                var trigger = document.createElement('button');
+                trigger.type = 'button';
+                trigger.className = 'aid-select__trigger';
+                trigger.setAttribute('aria-haspopup', 'listbox');
+                trigger.setAttribute('aria-expanded', 'false');
+
+                var label = document.createElement('span');
+                label.className = 'aid-select__label';
+                var chevron = document.createElement('span');
+                chevron.className = 'aid-select__chevron';
+                chevron.setAttribute('aria-hidden', 'true');
+                chevron.textContent = '▾';
+                trigger.appendChild(label);
+                trigger.appendChild(chevron);
+                wrap.appendChild(trigger);
+
+                // Appended to <body> (not `wrap`) and positioned with `fixed` coordinates
+                // computed from the trigger's own rect — a card/table wrapper with
+                // `overflow: hidden` (common for rounded corners) would otherwise clip an
+                // absolutely-positioned panel to the card's own bounds.
+                var panel = document.createElement('div');
+                panel.className = 'aid-select__panel';
+                panel.setAttribute('role', 'listbox');
+                document.body.appendChild(panel);
+
+                // Opt-in per select via `data-searchable="true"` — meant for long option
+                // lists (hundreds of items/families) where scrolling to find one by hand
+                // isn't practical. The search box is created once and lives above the
+                // rows; only the rows list is rebuilt per keystroke, so the box (and the
+                // user's cursor position in it) never gets torn down mid-typing.
+                var searchable = select.dataset.searchable === 'true';
+                var searchInput = null;
+                var searchTerm = '';
+                var rowsList = panel;
+                if (searchable) {
+                    var searchWrap = document.createElement('div');
+                    searchWrap.className = 'aid-select__search';
+                    searchInput = document.createElement('input');
+                    searchInput.type = 'text';
+                    searchInput.className = 'aid-select__search-input';
+                    searchInput.placeholder = 'بحث...';
+                    searchInput.setAttribute('aria-label', 'بحث بالقائمة');
+                    searchWrap.appendChild(searchInput);
+                    panel.appendChild(searchWrap);
+                    rowsList = document.createElement('div');
+                    rowsList.className = 'aid-select__rows';
+                    rowsList.setAttribute('role', 'listbox');
+                    panel.appendChild(rowsList);
+                    searchInput.addEventListener('input', function() {
+                        searchTerm = searchInput.value;
+                        renderRows();
+                    });
+                    searchInput.addEventListener('click', function(event) { event.stopPropagation(); });
+                }
+
+                function positionPanel() {
+                    var rect = trigger.getBoundingClientRect();
+                    var panelHeight = panel.offsetHeight;
+                    var spaceBelow = window.innerHeight - rect.bottom;
+                    var openUpward = spaceBelow < panelHeight + 12 && rect.top > spaceBelow;
+                    panel.style.left = rect.left + 'px';
+                    panel.style.width = rect.width + 'px';
+                    if (openUpward) {
+                        panel.style.top = 'auto';
+                        panel.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+                    } else {
+                        panel.style.bottom = 'auto';
+                        panel.style.top = (rect.bottom + 4) + 'px';
+                    }
+                }
+
+                var activeRow = null;
+
+                function setActive(row) {
+                    if (activeRow) activeRow.classList.remove('is-active');
+                    activeRow = row || null;
+                    if (activeRow) {
+                        activeRow.classList.add('is-active');
+                        activeRow.scrollIntoView({ block: 'nearest' });
+                    }
+                }
+
+                function renderRows() {
+                    rowsList.innerHTML = '';
+                    activeRow = null;
+                    // A page script (e.g. filtering item choices by the chosen warehouse)
+                    // marks options `hidden` to pull them from the list entirely, or
+                    // `disabled` to keep them listed but unselectable — match that here
+                    // instead of always listing every raw <option>, or the custom panel
+                    // would offer choices the native select was deliberately hiding.
+                    var term = searchTerm.trim().toLowerCase();
+                    var options = Array.prototype.filter.call(select.querySelectorAll('option'), function(option) {
+                        if (option.hidden) return false;
+                        if (term && option.textContent.toLowerCase().indexOf(term) === -1) return false;
+                        return true;
+                    });
+                    if (!options.length) {
+                        var empty = document.createElement('div');
+                        empty.className = 'aid-select__empty';
+                        empty.textContent = term ? 'لا توجد نتائج مطابقة' : 'لا توجد خيارات';
+                        rowsList.appendChild(empty);
+                        return;
+                    }
+                    options.forEach(function(option) {
+                        var isSelected = option.value === select.value;
+                        var isDisabled = option.disabled;
+                        var row = document.createElement('div');
+                        row.className = 'aid-select__option'
+                            + (isSelected ? ' is-selected' : '')
+                            + (isDisabled ? ' is-disabled' : '');
+                        row.setAttribute('role', 'option');
+                        row.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+                        if (isDisabled) row.setAttribute('aria-disabled', 'true');
+
+                        var text = document.createElement('span');
+                        text.textContent = option.textContent;
+                        var check = document.createElement('span');
+                        check.className = 'aid-select__option-check';
+                        check.setAttribute('aria-hidden', 'true');
+                        check.textContent = '✓';
+                        row.appendChild(text);
+                        row.appendChild(check);
+
+                        if (!isDisabled) {
+                            row.addEventListener('mouseenter', function() { setActive(row); });
+                            row.addEventListener('click', function() {
+                                if (select.value !== option.value) {
+                                    select.value = option.value;
+                                    select.dispatchEvent(new Event('change', { bubbles: true }));
+                                }
+                                close();
+                                trigger.focus();
+                            });
+                        }
+                        rowsList.appendChild(row);
+                        if (isSelected) setActive(row);
+                    });
+                }
+
+                function renderPanel() {
+                    if (searchable) {
+                        searchTerm = '';
+                        if (searchInput) searchInput.value = '';
+                    }
+                    renderRows();
+                }
+
+                function syncLabel() {
+                    var selected = select.options[select.selectedIndex];
+                    label.textContent = selected ? selected.textContent.trim() : '';
+                    trigger.classList.toggle('is-placeholder', !select.value);
+                }
+
+                // Other page scripts sometimes set `select.value = ...` directly (e.g.
+                // resetting an item row) without touching any <option> attribute and
+                // without dispatching `change` — the MutationObserver above wouldn't
+                // notice, leaving the trigger showing a stale selection. Intercepting the
+                // property itself catches every case, no matter which script does it.
+                var nativeValueDescriptor = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+                if (nativeValueDescriptor && nativeValueDescriptor.configurable) {
+                    Object.defineProperty(select, 'value', {
+                        configurable: true,
+                        get: function() { return nativeValueDescriptor.get.call(select); },
+                        set: function(newValue) {
+                            nativeValueDescriptor.set.call(select, newValue);
+                            syncLabel();
+                            if (wrap.classList.contains('is-open')) renderRows();
+                        },
+                    });
+                }
+
+                function onDocClick(event) {
+                    if (!wrap.contains(event.target) && !panel.contains(event.target)) close();
+                }
+
+                // The panel lives in <body>, so an ancestor scrolling (a table wrapper, a
+                // filter card) wouldn't move it with the trigger — closing on scroll avoids
+                // a panel that's drifted away from the field it belongs to.
+                function onScroll(event) {
+                    if (event.target === panel || panel.contains(event.target)) return;
+                    close();
+                }
+
+                function open() {
+                    if (select.disabled || wrap.classList.contains('is-open')) return;
+                    renderPanel();
+                    wrap.classList.add('is-open');
+                    panel.classList.add('is-open');
+                    trigger.setAttribute('aria-expanded', 'true');
+                    positionPanel();
+                    document.addEventListener('click', onDocClick, true);
+                    document.addEventListener('scroll', onScroll, true);
+                    window.addEventListener('resize', positionPanel);
+                    if (searchable && searchInput) window.setTimeout(function() { searchInput.focus(); }, 0);
+                }
+
+                function close() {
+                    if (!wrap.classList.contains('is-open')) return;
+                    wrap.classList.remove('is-open');
+                    panel.classList.remove('is-open');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    document.removeEventListener('click', onDocClick, true);
+                    document.removeEventListener('scroll', onScroll, true);
+                    window.removeEventListener('resize', positionPanel);
+                }
+
+                trigger.addEventListener('click', function() {
+                    wrap.classList.contains('is-open') ? close() : open();
+                });
+
+                // Shared by the trigger and (when searchable) the search input, so arrow
+                // keys/Enter/Escape work the same way whichever element currently has focus
+                // — typing to filter shouldn't cost you keyboard navigation of the results.
+                function handleListKeydown(event) {
+                    var rows;
+                    if (event.key === 'Escape') { close(); trigger.focus(); return; }
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        if (!wrap.classList.contains('is-open')) { open(); return; }
+                        if (activeRow) activeRow.dispatchEvent(new Event('click'));
+                        return;
+                    }
+                    if (event.key === ' ' && event.target === trigger) {
+                        event.preventDefault();
+                        if (!wrap.classList.contains('is-open')) { open(); return; }
+                        if (activeRow) activeRow.dispatchEvent(new Event('click'));
+                        return;
+                    }
+                    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                        event.preventDefault();
+                        if (!wrap.classList.contains('is-open')) { open(); return; }
+                        rows = Array.prototype.slice.call(rowsList.querySelectorAll('.aid-select__option'));
+                        if (!rows.length) return;
+                        var index = activeRow ? rows.indexOf(activeRow) : -1;
+                        index = event.key === 'ArrowDown' ? Math.min(index + 1, rows.length - 1) : Math.max(index - 1, 0);
+                        setActive(rows[index]);
+                    }
+                }
+                trigger.addEventListener('keydown', handleListKeydown);
+                if (searchInput) searchInput.addEventListener('keydown', handleListKeydown);
+
+                select.addEventListener('change', function() {
+                    syncLabel();
+                    if (wrap.classList.contains('is-open')) renderRows();
+                });
+
+                // Other page scripts sometimes change this select's value or its options'
+                // availability directly (e.g. filtering the item list to the chosen
+                // warehouse) without dispatching a `change` event, which would leave the
+                // trigger label showing a stale selection. Watching the select's whole
+                // subtree — not just its own [disabled] — catches those cases too.
+                new MutationObserver(function() {
+                    trigger.disabled = select.disabled;
+                    wrap.classList.toggle('is-disabled', select.disabled);
+                    syncLabel();
+                    if (wrap.classList.contains('is-open')) renderRows();
+                }).observe(select, {
+                    attributes: true,
+                    attributeFilter: ['disabled', 'selected', 'hidden'],
+                    childList: true,
+                    subtree: true,
+                });
+
+                syncLabel();
+            }
+
+            function enhanceAll(root) {
+                root.querySelectorAll('select:not([multiple])').forEach(buildSelect);
+            }
+
+            enhanceAll(document);
+
+            new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    mutation.addedNodes.forEach(function(node) {
+                        if (node.nodeType !== 1) return;
+                        if (node.matches && node.matches('select:not([multiple])')) buildSelect(node);
+                        else if (node.querySelectorAll) enhanceAll(node);
+                    });
+                });
+            }).observe(document.body, { childList: true, subtree: true });
         })();
     </script>
     @stack('scripts')

@@ -19,6 +19,7 @@ class AidRules
         $date ??= now();
 
         $count = Distribution::query()
+            ->completed()
             ->where('family_id', $family->id)
             ->whereYear('distribution_date', $date->year)
             ->whereMonth('distribution_date', $date->month)

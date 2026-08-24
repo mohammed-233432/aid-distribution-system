@@ -93,7 +93,7 @@ class AlertCenterManagementTest extends TestCase
             ->assertSee('80 أو أقل')
             ->assertSee('أرز تجريبي')
             ->assertSee('dashboard-chart-summary', false)
-            ->assertSee('activity-bars', false);
+            ->assertSee('dash-line-chart', false);
         $this->assertDatabaseHas('audit_logs', ['event' => 'alert_settings.updated']);
     }
 

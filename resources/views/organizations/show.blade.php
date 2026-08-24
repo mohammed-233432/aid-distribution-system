@@ -17,6 +17,7 @@
             @if (auth()->user()->hasPermission('organizations.update'))
                 <a href="{{ route('organizations.edit', $organization) }}" class="btn-secondary">تعديل البيانات</a>
             @endif
+            <a href="{{ route('organizations.index') }}" class="btn-secondary">العودة إلى الجهات</a>
         </div>
     </header>
 
@@ -32,6 +33,7 @@
             <div class="panel-head"><h3>بيانات الجهة</h3></div>
             <dl>
                 <div><dt>النوع</dt><dd>{{ $organization->typeLabel() }}</dd></div>
+                <div><dt>أسلوب الدعم</dt><dd>{{ $organization->supportTypeLabel() }}</dd></div>
                 <div><dt>رقم التسجيل</dt><dd dir="ltr">{{ $organization->registration_number ?? '—' }}</dd></div>
                 <div><dt>الهاتف</dt><dd dir="ltr">{{ $organization->phone ?? '—' }}</dd></div>
                 <div><dt>البريد الإلكتروني</dt><dd dir="ltr">@if ($organization->email)<a href="mailto:{{ $organization->email }}" class="link-view">{{ $organization->email }}</a>@else — @endif</dd></div>
@@ -69,6 +71,19 @@
         </table>
         @include('partials.table-card-close')
     </section>
+
+    @if($organization->supportsVouchers())
+    <section class="table-card record-list-card organization-donations-card">
+        <div class="panel-head"><h3>المخازن المدعومة بالكبونات</h3></div>
+        @include('partials.table-card-open')
+        <table class="table-cards record-table"><thead><tr><th>المخزن</th><th>الموقع</th></tr></thead><tbody>
+            @forelse($organization->sponsoredWarehouses as $sponsoredWarehouse)
+                <tr><td data-label="المخزن" class="record-primary"><a href="{{ route('warehouses.show', $sponsoredWarehouse) }}"><strong>{{ $sponsoredWarehouse->warehouse_name }}</strong></a></td><td data-label="الموقع">{{ $sponsoredWarehouse->location ?? '—' }}</td></tr>
+            @empty<tr class="empty-row"><td colspan="2">لم يُربط أي مخزن بهذه الجهة بعد — يتم الربط تلقائياً عند اعتماد استلام تبرع بكبونات مرتبط بمخزن.</td></tr>@endforelse
+        </tbody></table>
+        @include('partials.table-card-close')
+    </section>
+    @endif
 
     <section class="table-card record-list-card organization-donations-card">
         <div class="panel-head"><h3>أحدث التبرعات</h3>@if(auth()->user()->hasPermission('donations.create'))<a href="{{ route('donations.create', ['organization_id' => $organization->id]) }}" class="link-view">+ تبرع جديد</a>@endif</div>

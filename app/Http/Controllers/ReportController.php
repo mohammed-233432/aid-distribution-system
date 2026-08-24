@@ -46,13 +46,13 @@ class ReportController extends Controller
         $lowStockThreshold = $settings['low_stock_threshold'];
         $expiryWarningDays = $settings['expiry_warning_days'];
 
-        $items = Inventory::with('warehouse')
+        $items = Inventory::inActiveWarehouse()->with('warehouse')
             ->where('quantity', '<=', $lowStockThreshold)
             ->orderBy('quantity')
             ->limit(self::PDF_ROW_LIMIT)
             ->get();
 
-        $expiring = Inventory::with('warehouse')
+        $expiring = Inventory::inActiveWarehouse()->with('warehouse')
             ->whereNotNull('expiry_date')
             ->where('expiry_date', '<=', now()->addDays($expiryWarningDays))
             ->where('expiry_date', '>=', now()->startOfDay())
@@ -147,7 +147,7 @@ class ReportController extends Controller
     {
         $settings = SystemSetting::alertSettings();
         $warningDate = today()->addDays($settings['expiry_warning_days']);
-        $items = Inventory::query()->with('warehouse')
+        $items = Inventory::inActiveWarehouse()->with('warehouse')
             ->where(function ($query) use ($settings, $warningDate) {
                 $query->where('quantity', '<=', $settings['low_stock_threshold'])
                     ->orWhere(function ($query) use ($warningDate) {
@@ -188,7 +188,7 @@ class ReportController extends Controller
 
     private function exportHeaders(): array
     {
-        return ['التاريخ', 'العائلة', 'رمز QR', 'الحملة', 'الصنف', 'المخزن', 'الكمية', 'المسجل', 'الدور'];
+        return ['التاريخ', 'العائلة', 'رمز QR', 'الحملة', 'الصنف', 'المخزن', 'الكمية', 'الحالة', 'المسجل', 'الدور'];
     }
 
     private function exportRow($distribution, bool $typedDate = false): array
@@ -201,6 +201,7 @@ class ReportController extends Controller
             $distribution->item->item_name,
             $distribution->item->warehouse->warehouse_name,
             (int) $distribution->quantity_distributed,
+            $distribution->isCancelled() ? 'ملغي' : 'مكتمل',
             $distribution->user?->name ?? '—',
             $distribution->user?->roleLabel() ?? '—',
         ];
@@ -245,6 +246,11 @@ class ReportController extends Controller
         if ($filters['quantity_max'] !== null) {
             $labels[] = 'الكمية إلى: '.$filters['quantity_max'];
         }
+        $labels[] = match ($filters['status']) {
+            'cancelled' => 'الحالة: ملغية',
+            'all' => 'الحالة: الكل',
+            default => 'الحالة: مكتملة',
+        };
 
         return $labels;
     }

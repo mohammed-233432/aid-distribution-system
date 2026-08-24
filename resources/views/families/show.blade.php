@@ -25,9 +25,17 @@
                 </div>
             </dl>
             <div class="form-actions">
-                @if(auth()->user()->hasPermission('distributions.create'))<a href="{{ route('distributions.create', ['family_id' => $family->id]) }}" class="btn-primary">توزيع مساعدة</a>@endif
+                <a href="{{ route('families.index', $family->trashed() ? ['status' => 'archived'] : []) }}" class="btn-secondary">العودة إلى العائلات</a>
+                @if($family->trashed())
+                    <span class="status-badge status-badge--archived">عائلة مؤرشفة</span>
+                    @if(auth()->user()->hasPermission('families.delete'))
+                        <form action="{{ route('families.restore', $family->id) }}" method="POST">@csrf<button class="btn-primary">استعادة العائلة</button></form>
+                    @endif
+                @elseif(auth()->user()->hasPermission('distributions.create'))
+                    <a href="{{ route('distributions.create', ['family_id' => $family->id]) }}" class="btn-primary">توزيع مساعدة</a>
+                @endif
                 <a href="{{ route('families.qr', $family) }}" target="_blank" rel="noopener" class="btn-secondary">طباعة QR</a>
-                @if (auth()->user()->hasPermission('families.update'))
+                @if (!$family->trashed() && auth()->user()->hasPermission('families.update'))
                     <a href="{{ route('families.edit', $family) }}" class="btn-secondary">تعديل</a>
                 @endif
             </div>
@@ -48,6 +56,7 @@
                             <th>المخزن</th>
                             <th>الكمية</th>
                             <th>التاريخ</th>
+                            <th>الحالة</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -57,6 +66,7 @@
                                 <td data-label="المخزن">{{ $dist->item->warehouse->warehouse_name }}</td>
                                 <td data-label="الكمية">{{ $dist->quantity_distributed }}</td>
                                 <td data-label="التاريخ">{{ $dist->distribution_date->format('Y-m-d') }}</td>
+                                <td data-label="الحالة"><span class="status-badge {{ $dist->isCancelled() ? 'status-badge--archived' : 'status-badge--active' }}">{{ $dist->isCancelled() ? 'ملغي' : 'مكتمل' }}</span></td>
                             </tr>
                         @endforeach
                     </tbody>
